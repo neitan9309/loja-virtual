@@ -17,10 +17,11 @@ const metricsController = require('./metricsController');
 const wishlistController = require('./wishlistController');
 const addressController = require('./addressController');
 const qnaController = require('./qnaController');
+const homeBannerController = require('./homeBannerController');
 
 module.exports = {
     authController, brandController, cartController, categoryController, cepController,
     inventoryController, orderController, productController, promotionController,
     reviewController, uploadController, userController, metricsController,
-    wishlistController, addressController, qnaController,
+    wishlistController, addressController, qnaController, homeBannerController,
 };

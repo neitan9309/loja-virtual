@@ -93,7 +93,6 @@
             // Sidebar (desktop) e Accordion (mobile)
             document.querySelectorAll('.account-nav-item[data-tab]').forEach((btn) => {
                 btn.addEventListener('click', (e) => {
-                    // Verifica se o clique foi originado pelo usuário ou pelo código (isTrusted)
                     const isUserClick = e.isTrusted;
                     const tab = btn.dataset.tab;
 
@@ -113,15 +112,10 @@
                         if (header) header.setAttribute('aria-expanded', 'true');
                     }
 
-                    // ==================================================
-                    // ✅ CORREÇÃO DEFINITIVA DA ROLAGEM
-                    // ==================================================
-                    // Só rola se for um clique do usuário E se estiver no mobile
+                    // 3. Lógica de Rolagem
                     if (isUserClick && window.innerWidth <= 900) {
-                        // Pequeno atraso para garantir que o DOM foi atualizado
                         setTimeout(() => {
                             const elementPosition = target.getBoundingClientRect().top;
-                            // Subtrai a altura do header fixo (aprox. 100px) para não esconder atrás dele
                             const offsetPosition = elementPosition + window.pageYOffset - 100;
 
                             window.scrollTo({
@@ -131,7 +125,7 @@
                         }, 50);
                     }
 
-                    // 3. Carrega dados sob demanda
+                    // 4. Carrega dados sob demanda
                     if (tab === 'favorites') this.loadFavorites();
                     if (tab === 'address') this.loadAddresses();
                 });
@@ -178,11 +172,7 @@
             if (params.get('tab') === 'favorites') {
                 const favBtn = document.querySelector('.account-nav-item[data-tab="favorites"]');
                 if (favBtn) {
-                    // O setTimeout 100ms garante que o carregamento inicial da página
-                    // (que às vezes restaura a posição do scroll) já tenha terminado.
                     setTimeout(() => {
-                        // Como o clique é programático, o 'isTrusted' será false, 
-                        // então a rolagem do mobile NÃO será ativada.
                         favBtn.click();
                     }, 100);
                 }
@@ -413,11 +403,10 @@
 
                 container.innerHTML = addresses.map(addr => this.buildAddressCard(addr)).join('');
 
-                // ✅ CORREÇÃO: Vinculando os eventos corretamente, capturando o ID numérico
                 container.querySelectorAll('[data-address-action]').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const action = btn.dataset.addressAction;
-                        const id = parseInt(btn.dataset.addressId, 10); // Garante que é um número
+                        const id = parseInt(btn.dataset.addressId, 10);
 
                         if (action === 'delete') this.deleteAddress(id);
                         if (action === 'default') this.setDefaultAddress(id);
@@ -561,7 +550,6 @@
                 } catch (e) { /* ignora */ }
             });
 
-            // ✅ CORREÇÃO: Preencher dados para edição usando o ID correto
             if (addressId) {
                 API.get(`/addresses`).then(list => {
                     const addr = list.find(a => a.id === addressId);
@@ -700,6 +688,7 @@
             const date = U.formatDate(order.created_at);
             const itemsLabel = order.items_count === 1 ? '1 item' : `${order.items_count} itens`;
 
+            // A estrutura agora tem uma div extra (order-card-right) para empilhar preço e CTA
             return `
                 <div class="order-card" data-order-id="${order.id}">
                     <div class="order-card-image">${img}</div>
@@ -713,9 +702,14 @@
                         </div>
                         <div class="order-card-meta">${itemsLabel} · ${date}</div>
                     </div>
-                    <div class="order-card-price">
-                        <strong>${U.formatPrice(order.total)}</strong>
-                        <i class="fas fa-chevron-right"></i>
+                    <div class="order-card-right">
+                        <div class="order-card-price">
+                            <strong>${U.formatPrice(order.total)}</strong>
+                        </div>
+                        <div class="order-card-cta">
+                            <span>Ver detalhes</span>
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
                     </div>
                 </div>
             `;

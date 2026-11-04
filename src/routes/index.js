@@ -19,6 +19,7 @@ const metricsRoutes = require('./metrics');
 const wishlistRoutes = require('./wishlist');
 const addressRoutes = require('./addresses');
 const qnaRoutes = require('./qna'); // <-- NOVO
+const bannerRoutes = require('./banners');
 
 router.use('/products', productRoutes);
 router.use('/categories', categoryRoutes);
@@ -35,5 +36,6 @@ router.use('/metrics', metricsRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/addresses', addressRoutes);
 router.use('/qna', qnaRoutes); // <-- NOVO
+router.use('/banners', bannerRoutes);
 
 module.exports = router;

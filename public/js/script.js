@@ -164,41 +164,112 @@ const MobileMenu = {
     // ======================================================
     // HERO CAROUSEL
     // ======================================================
+    // ======================================================
+    // HERO CAROUSEL (Dinâmico)
+    // ======================================================
     const HeroCarousel = {
         currentSlide: 0,
         autoPlayInterval: null,
         isTransitioning: false,
+        slides: [],
 
-        init() {
-            this.slides = document.querySelectorAll('.carousel-slide');
-            this.dots = document.querySelectorAll('.carousel-dots .dot');
-            this.prevBtn = document.querySelector('.prev-btn');
-            this.nextBtn = document.querySelector('.next-btn');
-            this.carousel = document.querySelector('.hero-carousel');
+        async init() {
+            this.container = document.getElementById('carouselContainer');
+            this.controls = document.getElementById('carouselControls');
+            this.dotsContainer = document.getElementById('carouselDots');
 
-            if (!this.carousel || !this.slides.length) return;
+            if (!this.container || !this.controls) return;
 
-            this.prevBtn?.addEventListener('click', () => {
-                this.prev();
+            try {
+                // Busca os banners da API
+                const banners = await API.get('/banners');
+
+                if (!banners || banners.length === 0) {
+                    this.renderEmpty();
+                    return;
+                }
+
+                this.renderSlides(banners);
+                this.setupControls();
                 this.startAutoPlay();
+            } catch (error) {
+                console.error('Erro ao carregar banners:', error);
+                this.renderError();
+            }
+        },
+
+        renderSlides(banners) {
+            this.container.innerHTML = '';
+
+            banners.forEach((banner, index) => {
+                const slide = document.createElement('div');
+                slide.className = `carousel-slide ${index === 0 ? 'active' : ''}`;
+                
+                // Usa a imagem mobile se existir, senão cai para a desktop
+                const mobileImg = banner.image_url_mobile || banner.image_url;
+                
+                slide.innerHTML = `
+                    <picture>
+                        <source media="(max-width: 768px)" srcset="${U.escapeAttr(mobileImg)}">
+                        <img src="${U.escapeAttr(banner.image_url)}" 
+                             alt="${U.escapeAttr(banner.title)}" 
+                             loading="${index === 0 ? 'eager' : 'lazy'}"
+                             class="hero-image">
+                    </picture>
+                    <div class="carousel-overlay"></div>
+                    <div class="carousel-content">
+                        <span class="carousel-tag">${U.escapeHtml(banner.title)}</span>
+                        <h2>${U.escapeHtml(banner.subtitle || banner.title)}</h2>
+                        <p>${U.escapeHtml(banner.link ? 'Clique e confira' : '')}</p>
+                        ${banner.link ? `<a href="${U.escapeAttr(banner.link)}" class="btn btn-outline">Ver Mais</a>` : ''}
+                    </div>
+                `;
+                this.container.appendChild(slide);
             });
-            this.nextBtn?.addEventListener('click', () => {
-                this.next();
-                this.startAutoPlay();
-            });
-            this.dots.forEach((dot, i) =>
+
+            this.slides = this.container.querySelectorAll('.carousel-slide');
+
+            if (banners.length > 1) {
+                this.controls.style.display = 'flex';
+            }
+        },
+
+        setupControls() {
+            const prevBtn = this.controls.querySelector('.prev-btn');
+            const nextBtn = this.controls.querySelector('.next-btn');
+
+            // Limpa os dots e renderiza novos
+            this.dotsContainer.innerHTML = '';
+            this.slides.forEach((_, i) => {
+                const dot = document.createElement('span');
+                dot.className = `dot ${i === 0 ? 'active' : ''}`;
+                dot.dataset.index = i;
+                dot.setAttribute('role', 'tab');
+                dot.setAttribute('aria-label', `Slide ${i + 1}`);
                 dot.addEventListener('click', () => {
                     this.show(i);
                     this.startAutoPlay();
-                })
-            );
+                });
+                this.dotsContainer.appendChild(dot);
+            });
 
+            // Vincula os botões (removendo listeners antigos, se existirem)
+            const newPrevBtn = prevBtn.cloneNode(true);
+            const newNextBtn = nextBtn.cloneNode(true);
+            prevBtn.parentNode.replaceChild(newPrevBtn, prevBtn);
+            nextBtn.parentNode.replaceChild(newNextBtn, nextBtn);
+
+            newPrevBtn.addEventListener('click', () => { this.prev(); this.startAutoPlay(); });
+            newNextBtn.addEventListener('click', () => { this.next(); this.startAutoPlay(); });
+
+            this.dots = this.dotsContainer.querySelectorAll('.dot');
             this.initTouch();
-            this.startAutoPlay();
         },
 
         show(index) {
-            if (this.isTransitioning || !this.slides.length) return;
+            if (this.isTransitioning || this.slides.length === 0) return;
+            if (index < 0 || index >= this.slides.length) return;
+
             this.isTransitioning = true;
 
             this.slides.forEach((s) => s.classList.remove('active'));
@@ -209,24 +280,21 @@ const MobileMenu = {
 
             this.currentSlide = index;
 
-            this.dots.forEach((d, i) =>
-                d.setAttribute('aria-selected', i === index ? 'true' : 'false')
-            );
-
-            U.announce(`Slide ${index + 1} de ${this.slides.length}`);
-
             setTimeout(() => {
                 this.isTransitioning = false;
-            }, CONFIG.carousel.transitionDuration);
+            }, 1000); // Tempo igual à transição CSS
         },
 
         next() {
-            if (this.slides.length) this.show((this.currentSlide + 1) % this.slides.length);
+            if (this.slides.length) {
+                this.show((this.currentSlide + 1) % this.slides.length);
+            }
         },
 
         prev() {
-            if (this.slides.length)
+            if (this.slides.length) {
                 this.show((this.currentSlide - 1 + this.slides.length) % this.slides.length);
+            }
         },
 
         startAutoPlay() {
@@ -246,31 +314,14 @@ const MobileMenu = {
         initTouch() {
             let touchStartX = 0;
             let touchStartY = 0;
-            let isDragging = false;
-            let startPos = 0;
-            let currentTranslate = 0;
 
-            this.carousel.addEventListener(
-                'touchstart',
-                (e) => {
-                    touchStartX = e.changedTouches[0].screenX;
-                    touchStartY = e.changedTouches[0].screenY;
-                    this.stopAutoPlay();
-                },
-                { passive: true }
-            );
+            this.container.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+                this.stopAutoPlay();
+            }, { passive: true });
 
-            this.carousel.addEventListener(
-                'touchmove',
-                (e) => {
-                    const diffX = e.changedTouches[0].screenX - touchStartX;
-                    const diffY = e.changedTouches[0].screenY - touchStartY;
-                    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 10) e.preventDefault();
-                },
-                { passive: false }
-            );
-
-            this.carousel.addEventListener('touchend', (e) => {
+            this.container.addEventListener('touchend', (e) => {
                 const diffX = e.changedTouches[0].screenX - touchStartX;
                 const diffY = e.changedTouches[0].screenY - touchStartY;
                 if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > CONFIG.carousel.swipeThreshold) {
@@ -279,40 +330,30 @@ const MobileMenu = {
                 }
                 this.startAutoPlay();
             });
+        },
 
-            this.carousel.addEventListener('mousedown', (e) => {
-                isDragging = true;
-                startPos = e.pageX;
-                this.stopAutoPlay();
-                this.carousel.style.cursor = 'grabbing';
-            });
+        renderEmpty() {
+            this.container.innerHTML = `
+                <div class="carousel-slide active" style="display: flex; align-items: center; justify-content: center; background: var(--gray-900);">
+                    <div class="carousel-content">
+                        <h2>Bem-vindo à Luxury Store</h2>
+                        <p>Em breve novidades por aqui.</p>
+                    </div>
+                </div>
+            `;
+            this.controls.style.display = 'none';
+        },
 
-            this.carousel.addEventListener('mousemove', (e) => {
-                if (!isDragging) return;
-                currentTranslate = e.pageX - startPos;
-            });
-
-            this.carousel.addEventListener('mouseup', () => {
-                if (!isDragging) return;
-                isDragging = false;
-                this.carousel.style.cursor = '';
-                if (Math.abs(currentTranslate) > CONFIG.carousel.swipeThreshold) {
-                    if (currentTranslate < 0) this.next();
-                    else this.prev();
-                }
-                currentTranslate = 0;
-                this.startAutoPlay();
-            });
-
-            this.carousel.addEventListener('mouseleave', () => {
-                if (isDragging) {
-                    isDragging = false;
-                    this.carousel.style.cursor = '';
-                    this.startAutoPlay();
-                }
-            });
-
-            this.carousel.addEventListener('mouseenter', () => this.stopAutoPlay());
+        renderError() {
+            this.container.innerHTML = `
+                <div class="carousel-slide active" style="display: flex; align-items: center; justify-content: center; background: var(--gray-900);">
+                    <div class="carousel-content">
+                        <h2>Bem-vindo à Luxury Store</h2>
+                        <p>Não foi possível carregar os banners.</p>
+                    </div>
+                </div>
+            `;
+            this.controls.style.display = 'none';
         },
     };
 

@@ -540,3 +540,148 @@
         font-size: 1.2rem;
     }
 }
+
+/* ======================================================
+   RASTREAMENTO DE PEDIDO (STEPPER)
+   ====================================================== */
+.order-tracking {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+}
+
+.order-tracking-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.order-tracking-header h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.order-tracking-header h3 i {
+    color: var(--accent);
+}
+
+.tracking-steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* Linha de fundo (cinza) */
+.tracking-steps::before {
+    content: '';
+    position: absolute;
+    top: 20px; /* Alinhado com o centro dos ícones */
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--gray-200);
+    z-index: 1;
+}
+
+/* Linha de progresso (colorida) - será controlada via JS (width) */
+.tracking-progress-bar {
+    position: absolute;
+    top: 20px;
+    left: 0;
+    height: 3px;
+    background: var(--accent);
+    z-index: 2;
+    transition: width 0.6s ease-in-out;
+    width: 0%; /* Começa em 0 e o JS define a largura */
+}
+
+/* Passo individual */
+.tracking-step {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+    text-align: center;
+}
+
+.tracking-step-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--gray-100);
+    color: var(--gray-400);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    border: 3px solid var(--white);
+    transition: var(--transition);
+}
+
+.tracking-step-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--gray-500);
+    transition: var(--transition);
+}
+
+/* Estados dos passos */
+/* Concluído (a linha passou por ele) */
+.tracking-step.completed .tracking-step-icon {
+    background: var(--accent);
+    color: var(--white);
+}
+
+.tracking-step.completed .tracking-step-label {
+    color: var(--gray-900);
+}
+
+/* Atual (o passo em que o pedido está agora) */
+.tracking-step.active .tracking-step-icon {
+    background: var(--white);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(201, 169, 110, 0.2);
+    font-size: 1.3rem;
+}
+
+.tracking-step.active .tracking-step-label {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+/* Responsivo */
+@media (max-width: 600px) {
+    .order-tracking {
+        padding: 1.5rem 0.5rem;
+    }
+    
+    .tracking-step-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 0.9rem;
+    }
+    
+    .tracking-step-label {
+        font-size: 0.7rem;
+    }
+    
+    .tracking-steps::before,
+    .tracking-progress-bar {
+        top: 16px; /* Ajusta a linha para o tamanho menor do ícone */
+    }
+}

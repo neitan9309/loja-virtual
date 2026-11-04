@@ -31,6 +31,8 @@ TRUNCATE TABLE user_sessions RESTART IDENTITY CASCADE;
 TRUNCATE TABLE users RESTART IDENTITY CASCADE;
 TRUNCATE TABLE promotions RESTART IDENTITY CASCADE;
 TRUNCATE TABLE promotion_usage RESTART IDENTITY CASCADE;
+-- No topo, junto aos outros TRUNCATE:
+TRUNCATE TABLE home_banners RESTART IDENTITY CASCADE;
 
 -- ======================================================
 -- CATEGORIAS — NÍVEL 1
@@ -499,6 +501,53 @@ SET
     rating_avg = COALESCE((SELECT AVG(rating) FROM product_reviews WHERE product_id = p.id AND is_approved = TRUE), 0),
     rating_count = (SELECT COUNT(*) FROM product_reviews WHERE product_id = p.id AND is_approved = TRUE)
 WHERE EXISTS (SELECT 1 FROM product_reviews WHERE product_id = p.id);
+
+-- ======================================================
+-- BANNERS DA HOME (Com pares de imagens NATIVAS distintas)
+-- ======================================================
+INSERT INTO home_banners (title, subtitle, image_url, image_url_mobile, link, sort_order, is_active) VALUES
+
+-- 1. Banner de Vestuário
+(
+    'Coleção Outono 2024',
+    'Elegância atemporal para a nova estação',
+    -- Imagem Desktop: Nativamente horizontal (proporção 4:3)
+    'https://images.pexels.com/photos/40025775/pexels-photo-40025775.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    -- Imagem Mobile: Nativamente vertical (proporção 2:3)
+    'https://images.pexels.com/photos/38065592/pexels-photo-38065592.jpeg?auto=compress&cs=tinysrgb&w=800',
+    '/categoria?category=vestuario',
+    1,
+    true
+),
+
+-- 2. Banner de Perfumaria
+(
+    'Perfumes Importados',
+    'Fragrâncias exclusivas com 20% de desconto',
+    -- Imagem Desktop: Nativamente horizontal (proporção 3:2)
+    'https://images.pexels.com/photos/8361522/pexels-photo-8361522.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    -- Imagem Mobile: Nativamente vertical (proporção 2:3)
+    'https://images.pexels.com/photos/29544077/pexels-photo-29544077.jpeg?auto=compress&cs=tinysrgb&w=800',
+    '/categoria?category=perfumaria',
+    2,
+    true
+),
+
+-- 3. Banner de Esportivos
+(
+    'Artigos Esportivos',
+    'Tecnologia e estilo para seus treinos',
+    -- Imagem Desktop: Nativamente horizontal (proporção 4:3)
+    'https://images.pexels.com/photos/40025775/pexels-photo-40025775.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    -- Imagem Mobile: Nativamente vertical (proporção 2:3)
+    'https://images.pexels.com/photos/38065592/pexels-photo-38065592.jpeg?auto=compress&cs=tinysrgb&w=800',
+    '/categoria?category=artigos-esportivos',
+    3,
+    true
+);
+
+-- No bloco de ajuste de sequences:
+SELECT setval('home_banners_id_seq', (SELECT MAX(id) FROM home_banners));
 
 -- ======================================================
 -- AJUSTE DAS SEQUENCES

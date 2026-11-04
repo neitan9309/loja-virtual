@@ -430,6 +430,7 @@
                 case 'section-edit-product': EditProduct.onEnter(); break;
                 case 'section-reviews': ReviewsPage.init(); break;
                 case 'section-qna': QnAPage.init(); break;
+                case 'section-banners': BannersPage.init(); break;
             }
         },
     };
@@ -482,89 +483,210 @@
         },
     };
 
+    // ======================================================
+    // COUPONS PAGE (ADMIN) - COM FILTROS E PAGINAÇÃO
+    // ======================================================
     const CouponsPage = {
         filters: { q: '', status: 'all', sort: 'created_at' },
+        allCoupons: [],
+        currentPage: 1,
+        itemsPerPage: 20,
         initialized: false,
+
         init() {
             this.bindFilters();
             this.bindNewCoupon();
+            this.bindPagination();
             if (!this.initialized) { this.initialized = true; this.load(); } else { this.load(); }
         },
+
         bindFilters() {
+            const toggle = document.getElementById('couponsFiltersToggle');
+            const panel = document.getElementById('couponsFiltersPanel');
             const searchInput = document.getElementById('couponsSearch');
             const statusSelect = document.getElementById('couponsStatusFilter');
             const sortSelect = document.getElementById('couponsSort');
             const clearBtn = document.getElementById('clearCouponsFilters');
             const refreshBtn = document.getElementById('refreshCoupons');
-            if (searchInput && !searchInput.dataset.bound) {
-                searchInput.dataset.bound = 'true';
-                let debounceTimer;
-                searchInput.addEventListener('input', (e) => {
-                    clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(() => { this.filters.q = e.target.value.trim(); this.load(); }, 400);
-                });
-                searchInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(debounceTimer); this.filters.q = e.target.value.trim(); this.load(); }
-                });
-            }
-            if (statusSelect && !statusSelect.dataset.bound) {
-                statusSelect.dataset.bound = 'true';
-                statusSelect.addEventListener('change', (e) => { this.filters.status = e.target.value; this.load(); });
-            }
-            if (sortSelect && !sortSelect.dataset.bound) {
-                sortSelect.dataset.bound = 'true';
-                sortSelect.addEventListener('change', (e) => { this.filters.sort = e.target.value; this.load(); });
-            }
-            if (clearBtn && !clearBtn.dataset.bound) {
-                clearBtn.dataset.bound = 'true';
-                clearBtn.addEventListener('click', () => {
-                    this.filters = { q: '', status: 'all', sort: 'created_at' };
-                    if (searchInput) searchInput.value = '';
-                    if (statusSelect) statusSelect.value = 'all';
-                    if (sortSelect) sortSelect.value = 'created_at';
-                    this.load();
-                });
-            }
+
+            // Toggle colapsável
+            toggle?.addEventListener('click', () => {
+                const isOpen = toggle.classList.toggle('open');
+                panel.classList.toggle('open', isOpen);
+            });
+
+            // Busca com debounce
+            let debounceTimer;
+            searchInput?.addEventListener('input', (e) => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    this.filters.q = e.target.value.trim();
+                    this.currentPage = 1;
+                    this.render();
+                    this.updateBadge();
+                }, 300);
+            });
+
+            statusSelect?.addEventListener('change', (e) => {
+                this.filters.status = e.target.value;
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+
+            sortSelect?.addEventListener('change', (e) => {
+                this.filters.sort = e.target.value;
+                this.render();
+            });
+
+            clearBtn?.addEventListener('click', () => {
+                this.filters = { q: '', status: 'all', sort: 'created_at' };
+                if (searchInput) searchInput.value = '';
+                if (statusSelect) statusSelect.value = 'all';
+                if (sortSelect) sortSelect.value = 'created_at';
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+
             if (refreshBtn && !refreshBtn.dataset.bound) {
                 refreshBtn.dataset.bound = 'true';
-                refreshBtn.addEventListener('click', async () => { refreshBtn.classList.add('loading'); await this.load(); refreshBtn.classList.remove('loading'); Toast.info('Cupons atualizados'); });
+                refreshBtn.addEventListener('click', async () => {
+                    refreshBtn.classList.add('loading');
+                    await this.load();
+                    refreshBtn.classList.remove('loading');
+                    Toast.info('Cupons atualizados');
+                });
             }
         },
+
+        updateBadge() {
+            const badge = document.getElementById('couponsFiltersBadge');
+            if (!badge) return;
+            let count = 0;
+            if (this.filters.q) count++;
+            if (this.filters.status !== 'all') count++;
+            if (this.filters.sort !== 'created_at') count++;
+            if (count > 0) { badge.textContent = count; badge.style.display = ''; }
+            else { badge.style.display = 'none'; }
+        },
+
         bindNewCoupon() {
             const btn = document.getElementById('btnNewCoupon');
             if (btn && !btn.dataset.bound) {
                 btn.dataset.bound = 'true';
-                btn.addEventListener('click', () => { CouponModal.openNew(); });
+                btn.addEventListener('click', () => CouponModal.openNew());
             }
         },
+
+        bindPagination() {
+            const container = document.getElementById('couponsPagination');
+            if (container && !container.dataset.bound) {
+                container.dataset.bound = 'true';
+                container.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-page]');
+                    if (!btn || btn.disabled) return;
+                    this.currentPage = parseInt(btn.dataset.page);
+                    this.render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+        },
+
         async load() {
             const container = document.getElementById('couponsList');
-            const countHint = document.getElementById('couponsCountHint');
             if (!container) return;
-            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>';
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>';
             try {
-                const params = new URLSearchParams({ q: this.filters.q || '', status: this.filters.status || 'all', sort: this.filters.sort || 'created_at', order: 'desc' });
-                const promotions = await API.get(`/promotions/admin/list?${params.toString()}`);
-                const list = promotions || [];
-                if (countHint) { countHint.textContent = `${list.length} ${list.length === 1 ? 'cupom' : 'cupons'}`; }
-                if (list.length === 0) {
-                    container.innerHTML = `<div class="coupons-empty"><i class="fas fa-ticket-alt"></i><h3>Nenhum cupom encontrado</h3><p>Crie seu primeiro cupom clicando em "Novo Cupom".</p></div>`;
-                    return;
-                }
-                container.innerHTML = list.map((p) => this.buildCouponItem(p)).join('');
-                container.querySelectorAll('[data-coupon-action]').forEach((btn) => {
-                    btn.addEventListener('click', (e) => {
-                        e.preventDefault(); e.stopPropagation();
-                        const action = btn.dataset.couponAction; const id = btn.dataset.couponId;
-                        if (action === 'edit') this.handleEdit(id);
-                        else if (action === 'toggle') this.handleToggle(id);
-                        else if (action === 'reset') this.handleReset(id);
-                        else if (action === 'usages') this.handleUsages(id);
-                        else if (action === 'delete') this.handleDelete(id);
-                    });
+                const params = new URLSearchParams({
+                    q: this.filters.q || '',
+                    status: this.filters.status || 'all',
+                    sort: this.filters.sort || 'created_at',
+                    order: 'desc',
                 });
-            } catch (error) { console.error('Erro ao carregar cupons:', error); container.innerHTML = '<div class="table-empty">Erro ao carregar cupons.</div>'; }
+                const promotions = await API.get(`/promotions/admin/list?${params.toString()}`);
+                this.allCoupons = promotions || [];
+                this.render();
+            } catch (error) {
+                console.error('Erro ao carregar cupons:', error);
+                container.innerHTML = '<div class="table-empty">Erro ao carregar cupons.</div>';
+            }
         },
+
+        render() {
+            const container = document.getElementById('couponsList');
+            const countHint = document.getElementById('couponsCountHint');
+            const paginationContainer = document.getElementById('couponsPagination');
+            if (!container) return;
+
+            // Aplica os filtros (o backend já filtra, mas garantimos aqui por segurança)
+            let list = this.allCoupons;
+            if (this.filters.q) {
+                const q = this.filters.q.toLowerCase();
+                list = list.filter(p => 
+                    (p.code || '').toLowerCase().includes(q) || 
+                    (p.name || '').toLowerCase().includes(q)
+                );
+            }
+            if (this.filters.status !== 'all') {
+                list = list.filter(p => this.computeStatus(p) === this.filters.status);
+            }
+
+            if (countHint) countHint.textContent = `${list.length} ${list.length === 1 ? 'cupom' : 'cupons'}`;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="coupons-empty">
+                        <i class="fas fa-ticket-alt"></i>
+                        <h3>Nenhum cupom encontrado</h3>
+                        <p>Ajuste os filtros ou crie um novo cupom.</p>
+                    </div>
+                `;
+                if (paginationContainer) paginationContainer.innerHTML = '';
+                return;
+            }
+
+            // Paginação
+            const totalPages = Math.ceil(list.length / this.itemsPerPage);
+            if (this.currentPage > totalPages) this.currentPage = totalPages;
+            const start = (this.currentPage - 1) * this.itemsPerPage;
+            const pageItems = list.slice(start, start + this.itemsPerPage);
+
+            container.innerHTML = pageItems.map((p) => this.buildCouponItem(p)).join('');
+
+            container.querySelectorAll('[data-coupon-action]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const action = btn.dataset.couponAction;
+                    const id = btn.dataset.couponId;
+                    if (action === 'edit') this.handleEdit(id);
+                    else if (action === 'toggle') this.handleToggle(id);
+                    else if (action === 'reset') this.handleReset(id);
+                    else if (action === 'usages') this.handleUsages(id);
+                    else if (action === 'delete') this.handleDelete(id);
+                });
+            });
+
+            this.renderPagination(paginationContainer, totalPages);
+        },
+
+        renderPagination(container, totalPages) {
+            if (!container) return;
+            if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+            const page = this.currentPage;
+            const buttons = [];
+            buttons.push(`<button ${page === 1 ? 'disabled' : ''} data-page="${page - 1}">«</button>`);
+            const start = Math.max(1, page - 2);
+            const end = Math.min(totalPages, page + 2);
+            if (start > 1) { buttons.push(`<button data-page="1">1</button>`); if (start > 2) buttons.push('<span style="padding: 0 .5rem; color: var(--gray-400);">...</span>'); }
+            for (let i = start; i <= end; i++) buttons.push(`<button class="${i === page ? 'active' : ''}" data-page="${i}">${i}</button>`);
+            if (end < totalPages) { if (end < totalPages - 1) buttons.push('<span style="padding: 0 .5rem; color: var(--gray-400);">...</span>'); buttons.push(`<button data-page="${totalPages}">${totalPages}</button>`); }
+            buttons.push(`<button ${page === totalPages ? 'disabled' : ''} data-page="${page + 1}">»</button>`);
+            container.innerHTML = buttons.join('');
+        },
+
         computeStatus(p) {
             if (p.is_active === false) return 'inactive';
             const now = new Date();
@@ -572,24 +694,27 @@
             if (new Date(p.start_date) > now) return 'scheduled';
             return 'active';
         },
+
         buildCouponItem(p) {
             const status = this.computeStatus(p);
             const STATUS_LABEL = { active: 'Ativo', inactive: 'Inativo', expired: 'Expirado', scheduled: 'Agendado' };
             let discountText = '';
-            if (p.discount_type === 'percentage') { discountText = `${p.discount_value}% OFF`; }
-            else if (p.discount_type === 'fixed') { discountText = `${Utils.formatPrice(p.discount_value)} OFF`; }
-            else { discountText = 'Leve mais, pague menos'; }
+            if (p.discount_type === 'percentage') discountText = `${p.discount_value}% OFF`;
+            else if (p.discount_type === 'fixed') discountText = `${Utils.formatPrice(p.discount_value)} OFF`;
+            else discountText = 'Leve mais, pague menos';
+
             const chips = [];
             chips.push(`<span class="coupon-meta-chip"><i class="fas fa-tag"></i> ${discountText}</span>`);
-            if (p.min_purchase) { chips.push(`<span class="coupon-meta-chip"><i class="fas fa-shopping-cart"></i> Mín. ${Utils.formatPrice(p.min_purchase)}</span>`); }
-            if (p.max_discount) { chips.push(`<span class="coupon-meta-chip"><i class="fas fa-arrow-down"></i> Máx. ${Utils.formatPrice(p.max_discount)}</span>`); }
-            if (p.usage_limit) { chips.push(`<span class="coupon-meta-chip usage"><i class="fas fa-chart-bar"></i> ${p.usage_count || 0}/${p.usage_limit} usos</span>`); }
-            else { chips.push(`<span class="coupon-meta-chip usage"><i class="fas fa-chart-bar"></i> ${p.usage_count || 0} usos</span>`); }
-            if (p.unique_users_used > 0) { chips.push(`<span class="coupon-meta-chip"><i class="fas fa-users"></i> ${p.unique_users_used} usuário(s)</span>`); }
-            if (p.restricted_category_name) { chips.push(`<span class="coupon-meta-chip category"><i class="fas fa-layer-group"></i> ${Utils.escapeHtml(p.restricted_category_name)}</span>`); }
-            else if (p.applies_to_all) { chips.push(`<span class="coupon-meta-chip"><i class="fas fa-globe"></i> Todos os produtos</span>`); }
-            if (p.is_first_purchase_only) { chips.push(`<span class="coupon-meta-chip" style="background: #fef3c7; color: #b45309;"><i class="fas fa-star"></i> 1ª Compra</span>`); }
+            if (p.min_purchase) chips.push(`<span class="coupon-meta-chip"><i class="fas fa-shopping-cart"></i> Mín. ${Utils.formatPrice(p.min_purchase)}</span>`);
+            if (p.max_discount) chips.push(`<span class="coupon-meta-chip"><i class="fas fa-arrow-down"></i> Máx. ${Utils.formatPrice(p.max_discount)}</span>`);
+            if (p.usage_limit) chips.push(`<span class="coupon-meta-chip usage"><i class="fas fa-chart-bar"></i> ${p.usage_count || 0}/${p.usage_limit} usos</span>`);
+            else chips.push(`<span class="coupon-meta-chip usage"><i class="fas fa-chart-bar"></i> ${p.usage_count || 0} usos</span>`);
+            if (p.unique_users_used > 0) chips.push(`<span class="coupon-meta-chip"><i class="fas fa-users"></i> ${p.unique_users_used} usuário(s)</span>`);
+            if (p.restricted_category_name) chips.push(`<span class="coupon-meta-chip category"><i class="fas fa-layer-group"></i> ${Utils.escapeHtml(p.restricted_category_name)}</span>`);
+            else if (p.applies_to_all) chips.push(`<span class="coupon-meta-chip"><i class="fas fa-globe"></i> Todos os produtos</span>`);
+            if (p.is_first_purchase_only) chips.push(`<span class="coupon-meta-chip" style="background: #fef3c7; color: #b45309;"><i class="fas fa-star"></i> 1ª Compra</span>`);
             chips.push(`<span class="coupon-meta-chip"><i class="fas fa-calendar"></i> Até ${Utils.formatDateShort(p.end_date)}</span>`);
+
             return `
                 <div class="coupon-item">
                     <div class="coupon-item-left">
@@ -611,27 +736,23 @@
                 </div>
             `;
         },
+
         async handleEdit(id) {
-            try {
-                const promotion = await API.get(`/promotions/${id}`);
-                CouponModal.openEdit(promotion);
-            } catch (error) { Toast.error('Erro ao carregar cupom'); }
+            try { const promotion = await API.get(`/promotions/${id}`); CouponModal.openEdit(promotion); } 
+            catch (error) { Toast.error('Erro ao carregar cupom'); }
         },
         async handleToggle(id) {
             try { await API.patch(`/promotions/admin/${id}/toggle`, {}); Toast.success('Status alterado'); await this.load(); } 
             catch (error) { Toast.error(error.data?.error || 'Erro ao alterar status'); }
         },
         async handleReset(id) {
-            if (!confirm('Resetar o contador de uso deste cupom?\n\nO histórico de quem usou será mantido, mas o contador voltará a zero para permitir novos usos.')) { return; }
-            try {
-                const result = await API.post(`/promotions/admin/${id}/reset`, {});
-                Toast.success(`Contador zerado! ${result.history_kept} registro(s) de histórico mantidos.`);
-                await this.load();
-            } catch (error) { Toast.error(error.data?.error || 'Erro ao resetar contador'); }
+            if (!confirm('Resetar o contador de uso deste cupom?')) return;
+            try { const result = await API.post(`/promotions/admin/${id}/reset`, {}); Toast.success(`Contador zerado! ${result.history_kept} registros mantidos.`); await this.load(); } 
+            catch (error) { Toast.error(error.data?.error || 'Erro ao resetar'); }
         },
         async handleUsages(id) { CouponUsagesModal.open(id); },
         async handleDelete(id) {
-            if (!confirm('Deletar este cupom permanentemente?\n\nEsta ação não pode ser desfeita. Se quiser apenas desativar, use o botão "Desativar".')) { return; }
+            if (!confirm('Deletar este cupom permanentemente?')) return;
             try { await API.delete(`/promotions/${id}`); Toast.success('Cupom deletado'); await this.load(); } 
             catch (error) { Toast.error(error.data?.error || 'Erro ao deletar'); }
         },
@@ -4652,10 +4773,81 @@
     };
 
     // ======================================================
-    // REVIEWS PAGE (ADMIN)
+    // REVIEWS PAGE (ADMIN) - COM FILTROS E PAGINAÇÃO
     // ======================================================
     const ReviewsPage = {
-        init() { this.bindRefresh(); this.load(); },
+        filters: { q: '', rating: 'all', photo: 'all' },
+        allReviews: [],
+        currentPage: 1,
+        itemsPerPage: 20,
+
+        init() {
+            this.bindFilters();
+            this.bindRefresh();
+            this.bindPagination();
+            this.load();
+        },
+
+        bindFilters() {
+            const toggle = document.getElementById('reviewsFiltersToggle');
+            const panel = document.getElementById('reviewsFiltersPanel');
+            const searchInput = document.getElementById('reviewsSearch');
+            const ratingSelect = document.getElementById('reviewsRatingFilter');
+            const photoSelect = document.getElementById('reviewsPhotoFilter');
+            const clearBtn = document.getElementById('clearReviewsFilters');
+
+            toggle?.addEventListener('click', () => {
+                const isOpen = toggle.classList.toggle('open');
+                panel.classList.toggle('open', isOpen);
+            });
+
+            let debounceTimer;
+            searchInput?.addEventListener('input', (e) => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    this.filters.q = e.target.value.trim().toLowerCase();
+                    this.currentPage = 1;
+                    this.render();
+                    this.updateBadge();
+                }, 300);
+            });
+
+            ratingSelect?.addEventListener('change', (e) => {
+                this.filters.rating = e.target.value;
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+
+            photoSelect?.addEventListener('change', (e) => {
+                this.filters.photo = e.target.value;
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+
+            clearBtn?.addEventListener('click', () => {
+                this.filters = { q: '', rating: 'all', photo: 'all' };
+                if (searchInput) searchInput.value = '';
+                if (ratingSelect) ratingSelect.value = 'all';
+                if (photoSelect) photoSelect.value = 'all';
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+        },
+
+        updateBadge() {
+            const badge = document.getElementById('reviewsFiltersBadge');
+            if (!badge) return;
+            let count = 0;
+            if (this.filters.q) count++;
+            if (this.filters.rating !== 'all') count++;
+            if (this.filters.photo !== 'all') count++;
+            if (count > 0) { badge.textContent = count; badge.style.display = ''; }
+            else { badge.style.display = 'none'; }
+        },
+
         bindRefresh() {
             const btn = document.getElementById('refreshReviews');
             if (btn && !btn.dataset.bound) {
@@ -4668,37 +4860,104 @@
                 });
             }
         },
+
+        bindPagination() {
+            const container = document.getElementById('reviewsPagination');
+            if (container && !container.dataset.bound) {
+                container.dataset.bound = 'true';
+                container.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-page]');
+                    if (!btn || btn.disabled) return;
+                    this.currentPage = parseInt(btn.dataset.page);
+                    this.render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+        },
+
         async load() {
             const container = document.getElementById('reviewsList');
             if (!container) return;
             container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>';
             try {
                 const data = await API.get('/products/admin/reviews');
-                const reviews = data.reviews || [];
-                if (reviews.length === 0) {
-                    container.innerHTML = '<div class="table-empty">Nenhuma avaliação registrada.</div>';
-                    return;
-                }
-                container.innerHTML = `<div class="table-wrapper"><table class="data-table">
-                    <thead><tr><th>Produto</th><th>Cliente</th><th>Nota</th><th>Comentário</th><th>Foto</th><th>Ações</th></tr></thead>
-                    <tbody>
-                        ${reviews.map(r => `
-                            <tr>
-                                <td><a href="/produto/${Utils.escapeAttr(r.product_slug)}" target="_blank">${Utils.escapeHtml(r.product_name)}</a></td>
-                                <td>${Utils.escapeHtml(r.user_name)}</td>
-                                <td>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</td>
-                                <td style="max-width: 300px; white-space: normal;">${Utils.escapeHtml(r.comment || '—')}</td>
-                                <td>${r.image_url ? `<a href="${r.image_url}" target="_blank"><img src="${r.image_url}" style="width: 40px; border-radius: 4px;"></a>` : '—'}</td>
-                                <td><button class="btn-icon" onclick="ReviewsPage.deleteReview(${r.id})" title="Excluir"><i class="fas fa-trash-alt"></i></button></td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table></div>`;
+                this.allReviews = data.reviews || [];
+                this.render();
             } catch (error) {
                 console.error(error);
                 container.innerHTML = '<div class="table-empty">Erro ao carregar avaliações.</div>';
             }
         },
+
+        render() {
+            const container = document.getElementById('reviewsList');
+            const hint = document.getElementById('reviewsCountHint');
+            const paginationContainer = document.getElementById('reviewsPagination');
+
+            const filtered = this.allReviews.filter(r => {
+                if (this.filters.q) {
+                    const searchStr = `${r.user_name || ''} ${r.product_name || ''}`.toLowerCase();
+                    if (!searchStr.includes(this.filters.q)) return false;
+                }
+                if (this.filters.rating !== 'all' && r.rating !== parseInt(this.filters.rating)) return false;
+                if (this.filters.photo === 'with_photo' && !r.image_url) return false;
+                if (this.filters.photo === 'without_photo' && r.image_url) return false;
+                return true;
+            });
+
+            if (hint) hint.textContent = `${filtered.length} avaliação(ões)`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="table-empty">Nenhuma avaliação encontrada com os filtros atuais.</div>';
+                if (paginationContainer) paginationContainer.innerHTML = '';
+                return;
+            }
+
+            // Paginação
+            const totalPages = Math.ceil(filtered.length / this.itemsPerPage);
+            if (this.currentPage > totalPages) this.currentPage = totalPages;
+            const start = (this.currentPage - 1) * this.itemsPerPage;
+            const pageItems = filtered.slice(start, start + this.itemsPerPage);
+
+            container.innerHTML = `<div class="table-wrapper"><table class="data-table">
+                <thead><tr><th>Produto</th><th>Cliente</th><th>Nota</th><th>Comentário</th><th>Foto</th><th>Ações</th></tr></thead>
+                <tbody>
+                    ${pageItems.map(r => `
+                        <tr>
+                            <td><a href="/produto/${Utils.escapeAttr(r.product_slug)}" target="_blank">${Utils.escapeHtml(r.product_name)}</a></td>
+                            <td>${Utils.escapeHtml(r.user_name)}</td>
+                            <td>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</td>
+                            <td style="max-width: 300px; white-space: normal;">${Utils.escapeHtml(r.comment || '—')}</td>
+                            <td>${r.image_url ? `<a href="${r.image_url}" target="_blank"><img src="${r.image_url}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;"></a>` : '—'}</td>
+                            <td><button class="btn-icon" data-review-id="${r.id}" title="Excluir"><i class="fas fa-trash-alt"></i></button></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table></div>`;
+
+            container.querySelectorAll('[data-review-id]').forEach(btn => {
+                btn.addEventListener('click', () => this.deleteReview(btn.dataset.reviewId));
+            });
+
+            this.renderPagination(paginationContainer, totalPages);
+        },
+
+        renderPagination(container, totalPages) {
+            if (!container) return;
+            if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+            const page = this.currentPage;
+            const buttons = [];
+            buttons.push(`<button ${page === 1 ? 'disabled' : ''} data-page="${page - 1}">«</button>`);
+            const start = Math.max(1, page - 2);
+            const end = Math.min(totalPages, page + 2);
+            if (start > 1) { buttons.push(`<button data-page="1">1</button>`); if (start > 2) buttons.push('<span style="padding: 0 .5rem; color: var(--gray-400);">...</span>'); }
+            for (let i = start; i <= end; i++) buttons.push(`<button class="${i === page ? 'active' : ''}" data-page="${i}">${i}</button>`);
+            if (end < totalPages) { if (end < totalPages - 1) buttons.push('<span style="padding: 0 .5rem; color: var(--gray-400);">...</span>'); buttons.push(`<button data-page="${totalPages}">${totalPages}</button>`); }
+            buttons.push(`<button ${page === totalPages ? 'disabled' : ''} data-page="${page + 1}">»</button>`);
+            container.innerHTML = buttons.join('');
+        },
+
         async deleteReview(id) {
             if (!confirm('Excluir esta avaliação?')) return;
             try {
@@ -4712,13 +4971,71 @@
     };
 
     // ======================================================
-    // QNA PAGE (ADMIN) - Corrigido
+    // QNA PAGE (ADMIN) - COM FILTROS E PAGINAÇÃO
     // ======================================================
     const QnAPage = {
+        filters: { q: '', status: 'all' },
+        allQuestions: [],
+        currentPage: 1,
+        itemsPerPage: 20,
+
         init() {
+            this.bindFilters();
             this.bindRefresh();
+            this.bindPagination();
             this.load();
         },
+
+        bindFilters() {
+            const toggle = document.getElementById('qnaFiltersToggle');
+            const panel = document.getElementById('qnaFiltersPanel');
+            const searchInput = document.getElementById('qnaSearch');
+            const statusSelect = document.getElementById('qnaStatusFilter');
+            const clearBtn = document.getElementById('clearQnaFilters');
+
+            toggle?.addEventListener('click', () => {
+                const isOpen = toggle.classList.toggle('open');
+                panel.classList.toggle('open', isOpen);
+            });
+
+            let debounceTimer;
+            searchInput?.addEventListener('input', (e) => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    this.filters.q = e.target.value.trim().toLowerCase();
+                    this.currentPage = 1;
+                    this.render();
+                    this.updateBadge();
+                }, 300);
+            });
+
+            statusSelect?.addEventListener('change', (e) => {
+                this.filters.status = e.target.value;
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+
+            clearBtn?.addEventListener('click', () => {
+                this.filters = { q: '', status: 'all' };
+                if (searchInput) searchInput.value = '';
+                if (statusSelect) statusSelect.value = 'all';
+                this.currentPage = 1;
+                this.render();
+                this.updateBadge();
+            });
+        },
+
+        updateBadge() {
+            const badge = document.getElementById('qnaFiltersBadge');
+            if (!badge) return;
+            let count = 0;
+            if (this.filters.q) count++;
+            if (this.filters.status !== 'all') count++;
+            if (count > 0) { badge.textContent = count; badge.style.display = ''; }
+            else { badge.style.display = 'none'; }
+        },
+
         bindRefresh() {
             const btn = document.getElementById('refreshQna');
             if (btn && !btn.dataset.bound) {
@@ -4731,93 +5048,132 @@
                 });
             }
         },
+
+        bindPagination() {
+            const container = document.getElementById('qnaPagination');
+            if (container && !container.dataset.bound) {
+                container.dataset.bound = 'true';
+                container.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-page]');
+                    if (!btn || btn.disabled) return;
+                    this.currentPage = parseInt(btn.dataset.page);
+                    this.render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+        },
+
         async load() {
             const container = document.getElementById('qnaListContainer');
             if (!container) return;
             container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>';
             try {
                 const questions = await API.get('/qna/admin/list');
-                if (!questions || questions.length === 0) {
-                    container.innerHTML = '<div class="table-empty">Nenhuma pergunta recebida.</div>';
-                    return;
-                }
-                
-                // Para cada pergunta não respondida, precisamos buscar as respostas
-                // Como a adminList não retorna as respostas, vamos fazer um loop para buscar cada uma
-                // (Seria mais eficiente se o backend já retornasse, mas assim é mais simples de implementar agora)
-                
-                container.innerHTML = await Promise.all(questions.map(async q => {
-                    let answersHtml = '';
-                    
-                    if (q.is_answered) {
-                        // Busca o detalhe da pergunta para pegar as respostas
-                        try {
-                            const detail = await API.get(`/qna/admin/${q.id}`);
-                            if (detail.answers && detail.answers.length > 0) {
-                                answersHtml = detail.answers.map(a => `
-                                    <div class="detail-item" style="margin-top: 0.5rem; background: #fff; padding: 0.75rem; border-radius: 6px; border-left: 3px solid var(--accent);">
-                                        <div style="font-size: 0.85rem; color: var(--gray-700);">${Utils.escapeHtml(a.answer)}</div>
-                                        <div style="font-size: 0.7rem; color: var(--gray-400); margin-top: 0.25rem;">
-                                            Respondido em ${Utils.formatDate(a.created_at)}
-                                        </div>
-                                    </div>
-                                `).join('');
-                            }
-                        } catch (err) {
-                            console.error('Erro ao buscar respostas:', err);
-                        }
-                    }
-
-                    return `
-                        <div class="card" style="margin-bottom: 1rem; border-left: 4px solid ${q.is_answered ? 'var(--success)' : 'var(--warning)'};">
-                            <div class="card-body">
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                                    <div>
-                                        <strong>${Utils.escapeHtml(q.product_name)}</strong>
-                                        <span style="font-size: 0.8rem; color: var(--gray-500); margin-left: 0.5rem;">
-                                            por ${Utils.escapeHtml(q.user_name)} em ${Utils.formatDate(q.created_at)}
-                                        </span>
-                                    </div>
-                                    <button class="btn-icon btn-delete-qna" data-id="${q.id}" title="Excluir">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </button>
-                                </div>
-                                <div style="margin: 1rem 0; padding: 1rem; background: var(--gray-50); border-radius: 8px;">
-                                    ${Utils.escapeHtml(q.question)}
-                                </div>
-                                
-                                ${q.is_answered ? `
-                                    <div style="color: var(--success); font-size: 0.9rem; margin-bottom: 0.5rem;">
-                                        <i class="fas fa-check-circle"></i> Respondida
-                                    </div>
-                                    ${answersHtml}
-                                ` : `
-                                    <div style="margin-top: 1rem;">
-                                        <textarea id="answer-${q.id}" rows="3" placeholder="Digite sua resposta..." style="width: 100%; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--gray-300);"></textarea>
-                                        <button class="btn btn-primary btn-answer-qna" data-id="${q.id}" style="margin-top: 0.5rem;">
-                                            <i class="fas fa-reply"></i> Responder
-                                        </button>
-                                    </div>
-                                `}
-                            </div>
-                        </div>
-                    `;
-                })).then(htmls => htmls.join('')); // Finaliza o Promise.all
-
-                // Vincula os eventos de resposta e exclusão usando delegação de eventos ou querySelector
-                container.querySelectorAll('.btn-answer-qna').forEach(btn => {
-                    btn.addEventListener('click', () => this.answerQuestion(btn.dataset.id));
-                });
-                
-                container.querySelectorAll('.btn-delete-qna').forEach(btn => {
-                    btn.addEventListener('click', () => this.deleteQuestion(btn.dataset.id));
-                });
-
+                this.allQuestions = questions || [];
+                await this.render();
             } catch (error) {
                 console.error(error);
                 container.innerHTML = '<div class="table-empty">Erro ao carregar perguntas.</div>';
             }
         },
+
+        async render() {
+            const container = document.getElementById('qnaListContainer');
+            const hint = document.getElementById('qnaCountHint');
+            const paginationContainer = document.getElementById('qnaPagination');
+
+            const filtered = this.allQuestions.filter(q => {
+                if (this.filters.q) {
+                    const searchStr = `${q.user_name || ''} ${q.product_name || ''} ${q.question || ''}`.toLowerCase();
+                    if (!searchStr.includes(this.filters.q)) return false;
+                }
+                if (this.filters.status === 'answered' && !q.is_answered) return false;
+                if (this.filters.status === 'unanswered' && q.is_answered) return false;
+                return true;
+            });
+
+            if (hint) hint.textContent = `${filtered.length} pergunta(s)`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="table-empty">Nenhuma pergunta encontrada com os filtros atuais.</div>';
+                if (paginationContainer) paginationContainer.innerHTML = '';
+                return;
+            }
+
+            // Paginação
+            const totalPages = Math.ceil(filtered.length / this.itemsPerPage);
+            if (this.currentPage > totalPages) this.currentPage = totalPages;
+            const start = (this.currentPage - 1) * this.itemsPerPage;
+            const pageItems = filtered.slice(start, start + this.itemsPerPage);
+
+            // Para cada pergunta respondida, buscamos o texto da resposta
+            const questionsWithAnswers = await Promise.all(pageItems.map(async q => {
+                if (q.is_answered) {
+                    try {
+                        const detail = await API.get(`/qna/admin/${q.id}`);
+                        q.answers = detail.answers || [];
+                    } catch (err) { q.answers = []; }
+                } else { q.answers = []; }
+                return q;
+            }));
+
+            container.innerHTML = questionsWithAnswers.map(q => `
+                <div class="card" style="margin-bottom: 1rem; border-left: 4px solid ${q.is_answered ? 'var(--success)' : 'var(--warning)'};">
+                    <div class="card-body">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div>
+                                <strong>${Utils.escapeHtml(q.product_name)}</strong>
+                                <span style="font-size: 0.8rem; color: var(--gray-500); margin-left: 0.5rem;">
+                                    por ${Utils.escapeHtml(q.user_name)} em ${Utils.formatDate(q.created_at)}
+                                </span>
+                            </div>
+                            <button class="btn-icon btn-delete-qna" data-id="${q.id}" title="Excluir"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                        <div style="margin: 1rem 0; padding: 1rem; background: var(--gray-50); border-radius: 8px;">${Utils.escapeHtml(q.question)}</div>
+                        ${q.is_answered ? `
+                            <div style="color: var(--success); font-size: 0.9rem; margin-bottom: 0.5rem;"><i class="fas fa-check-circle"></i> Respondida</div>
+                            ${(q.answers || []).map(a => `
+                                <div class="detail-item" style="margin-top: 0.5rem; background: #fff; padding: 0.75rem; border-radius: 6px; border-left: 3px solid var(--accent);">
+                                    <div style="font-size: 0.85rem; color: var(--gray-700);">${Utils.escapeHtml(a.answer)}</div>
+                                    <div style="font-size: 0.7rem; color: var(--gray-400); margin-top: 0.25rem;">Respondido em ${Utils.formatDate(a.created_at)}</div>
+                                </div>
+                            `).join('')}
+                        ` : `
+                            <div style="margin-top: 1rem;">
+                                <textarea id="answer-${q.id}" rows="3" placeholder="Digite sua resposta..." style="width: 100%; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--gray-300);"></textarea>
+                                <button class="btn btn-primary btn-answer-qna" data-id="${q.id}" style="margin-top: 0.5rem;"><i class="fas fa-reply"></i> Responder</button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.btn-answer-qna').forEach(btn => {
+                btn.addEventListener('click', () => this.answerQuestion(btn.dataset.id));
+            });
+            container.querySelectorAll('.btn-delete-qna').forEach(btn => {
+                btn.addEventListener('click', () => this.deleteQuestion(btn.dataset.id));
+            });
+
+            this.renderPagination(paginationContainer, totalPages);
+        },
+
+        renderPagination(container, totalPages) {
+            if (!container) return;
+            if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+            const page = this.currentPage;
+            const buttons = [];
+            buttons.push(`<button ${page === 1 ? 'disabled' : ''} data-page="${page - 1}">«</button>`);
+            const start = Math.max(1, page - 2);
+            const end = Math.min(totalPages, page + 2);
+            if (start > 1) { buttons.push(`<button data-page="1">1</button>`); if (start > 2) buttons.push('<span style="padding: 0 .5rem; color: var(--gray-400);">...</span>'); }
+            for (let i = start; i <= end; i++) buttons.push(`<button class="${i === page ? 'active' : ''}" data-page="${i}">${i}</button>`);
+            if (end < totalPages) { if (end < totalPages - 1) buttons.push('<span style="padding: 0 .5rem; color: var(--gray-400);">...</span>'); buttons.push(`<button data-page="${totalPages}">${totalPages}</button>`); }
+            buttons.push(`<button ${page === totalPages ? 'disabled' : ''} data-page="${page + 1}">»</button>`);
+            container.innerHTML = buttons.join('');
+        },
+
         async answerQuestion(id) {
             const answer = document.getElementById(`answer-${id}`).value.trim();
             if (!answer) return Toast.warning('Digite uma resposta');
@@ -4829,6 +5185,7 @@
                 Toast.error('Erro ao responder');
             }
         },
+
         async deleteQuestion(id) {
             if (!confirm('Excluir esta pergunta e todas as suas respostas?')) return;
             try {
@@ -4839,6 +5196,764 @@
                 Toast.error('Erro ao remover pergunta');
             }
         }
+    };
+
+    // ======================================================
+    // BANNERS PAGE (ADMIN)
+    // ======================================================
+    const BannersPage = {
+        init() {
+            this.bindRefresh();
+            this.bindNew();
+            this.load();
+        },
+        bindRefresh() {
+            const btn = document.getElementById('refreshBanners');
+            if (btn && !btn.dataset.bound) {
+                btn.dataset.bound = 'true';
+                btn.addEventListener('click', async () => {
+                    btn.classList.add('loading');
+                    await this.load();
+                    btn.classList.remove('loading');
+                    Toast.info('Banners atualizados');
+                });
+            }
+        },
+        bindNew() {
+            const btn = document.getElementById('btnNewBanner');
+            if (btn && !btn.dataset.bound) {
+                btn.dataset.bound = 'true';
+                btn.addEventListener('click', () => BannerModal.open(null));
+            }
+        },
+        async load() {
+            const container = document.getElementById('bannersList');
+            const hint = document.getElementById('bannersCountHint');
+            if (!container) return;
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>';
+            try {
+                const banners = await API.get('/banners/admin/list');
+                if (hint) hint.textContent = `${banners.length} banner(s)`;
+
+                if (banners.length === 0) {
+                    container.innerHTML = '<div class="table-empty">Nenhum banner cadastrado. Clique em "Novo Banner" para começar.</div>';
+                    return;
+                }
+
+                container.innerHTML = `<div class="banner-list">${banners.map(b => {
+                    // Se não tiver imagem mobile, usa um placeholder visual
+                    const mobileImg = b.image_url_mobile || b.image_url;
+                    const hasMobile = !!b.image_url_mobile;
+
+                    return `
+                    <div class="banner-item">
+                        <div class="banner-item-images">
+                            <!-- Imagem Desktop -->
+                            <div class="banner-image-preview desktop">
+                                <img src="${Utils.escapeAttr(b.image_url)}" alt="Desktop: ${Utils.escapeAttr(b.title)}">
+                                <span>Desktop</span>
+                            </div>
+                            <!-- Imagem Mobile -->
+                            <div class="banner-image-preview mobile">
+                                <img src="${Utils.escapeAttr(mobileImg)}" alt="Mobile: ${Utils.escapeAttr(b.title)}" style="${!hasMobile ? 'opacity: 0.5;' : ''}">
+                                <span>${hasMobile ? 'Mobile' : 'Fallback'}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="banner-item-info">
+                            <h4 class="banner-item-title">${Utils.escapeHtml(b.title)}</h4>
+                            <p class="banner-item-subtitle">${Utils.escapeHtml(b.subtitle || 'Sem subtítulo')}</p>
+                            <div class="banner-item-meta">
+                                ${b.link ? `<span class="banner-item-link"><i class="fas fa-link"></i> ${Utils.escapeHtml(b.link)}</span>` : ''}
+                                <span class="banner-item-order"><i class="fas fa-sort-numeric-up"></i> Posição: ${b.sort_order}</span>
+                                <span class="banner-item-status ${b.is_active ? 'active' : 'inactive'}">${b.is_active ? 'Ativo' : 'Inativo'}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="banner-item-actions">
+                            <button class="coupon-action-btn coupon-action-btn--edit" data-action="edit" data-id="${b.id}" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="coupon-action-btn coupon-action-btn--delete" data-action="delete" data-id="${b.id}" title="Excluir">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                `}).join('')}</div>`;
+
+                container.querySelectorAll('[data-action]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.dataset.action;
+                        const id = btn.dataset.id;
+                        if (action === 'edit') {
+                            const banner = banners.find(b => b.id == id);
+                            BannerModal.open(banner);
+                        }
+                        if (action === 'delete') this.delete(id);
+                    });
+                });
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<div class="table-empty">Erro ao carregar banners.</div>';
+            }
+        },
+        async delete(id) {
+            if (!confirm('Excluir este banner permanentemente?')) return;
+            try {
+                await API.delete(`/banners/${id}`);
+                Toast.success('Banner excluído');
+                await this.load();
+            } catch (error) {
+                Toast.error('Erro ao excluir banner');
+            }
+        }
+    };
+
+    // ======================================================
+    // BANNER MODAL (CRIAR/EDITAR)
+    // ======================================================
+    const BannerModal = {
+        ctrl: null,
+        isNew: true,
+        currentId: null,
+        init() {
+            this.ctrl = {
+                modal: document.getElementById('bannerModal'), // Precisamos criar este modal no HTML
+                body: document.getElementById('bannerModalBody'),
+                closeBtn: document.getElementById('closeBannerModal'),
+            };
+            const { modal, closeBtn } = this.ctrl;
+            if (!modal) return;
+            closeBtn?.addEventListener('click', () => this.close());
+            modal?.addEventListener('click', (e) => { if (e.target === modal) this.close(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('active')) this.close(); });
+        },
+        open(banner = null) {
+            this.isNew = !banner;
+            this.currentId = banner?.id || null;
+            this.renderForm(banner);
+            this.ctrl.modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        },
+        close() {
+            this.ctrl.modal.classList.remove('active');
+            document.body.style.overflow = '';
+        },
+        renderForm(b) {
+            const { body } = this.ctrl;
+            const data = b || { title: '', subtitle: '', image_url: '', image_url_mobile: '', link: '', sort_order: 0, is_active: true };
+            
+            body.innerHTML = `
+                <div class="detail-header" style="margin-bottom: 1.25rem;">
+                    <div class="detail-header-icon"><i class="fas fa-images"></i></div>
+                    <div class="detail-header-info">
+                        <h2>${this.isNew ? 'Novo Banner' : 'Editar Banner'}</h2>
+                        <p>Configure os dados do banner</p>
+                    </div>
+                </div>
+                <form id="bannerForm" class="coupon-form">
+                    <div class="form-grid">
+                        <div class="form-group form-group-full">
+                            <label for="bannerTitle">Título *</label>
+                            <input type="text" id="bannerTitle" name="title" required maxlength="100" value="${Utils.escapeAttr(data.title)}" placeholder="Ex: Coleção de Verão">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label for="bannerSubtitle">Subtítulo</label>
+                            <input type="text" id="bannerSubtitle" name="subtitle" maxlength="255" value="${Utils.escapeAttr(data.subtitle || '')}" placeholder="Ex: Novidades exclusivas com 20% OFF">
+                        </div>
+
+                        <!-- ✅ IMAGENS AGRUPADAS -->
+                        <div class="form-group form-group-full">
+                            <label>Imagens do Banner</label>
+                            <div class="banner-image-fields">
+                                
+                                <!-- IMAGEM DESKTOP -->
+                                <div class="banner-image-field desktop">
+                                    <div class="banner-image-preview-box ${data.image_url ? 'has-image' : ''}" id="bannerImagePreviewDesktop">
+                                        ${data.image_url 
+                                            ? `<img src="${Utils.escapeAttr(data.image_url)}" alt="Preview Desktop">` 
+                                            : '<i class="fas fa-image"></i><span>Desktop</span>'}
+                                    </div>
+                                    <div class="banner-image-inputs">
+                                        <div class="form-group">
+                                            <label for="bannerImageUrl">URL da Imagem Desktop (Paisagem) *</label>
+                                            <div class="input-with-btn">
+                                                <input type="text" id="bannerImageUrl" name="image_url" value="${Utils.escapeAttr(data.image_url)}" placeholder="https://exemplo.com/imagem-horizontal.jpg">
+                                                <button type="button" class="btn btn-secondary btn-sm" id="bannerPreviewUrlBtnDesktop"><i class="fas fa-eye"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="bannerImageFile">Ou faça upload</label>
+                                            <div class="input-with-btn">
+                                                <input type="file" id="bannerImageFile" accept="image/*">
+                                                <button type="button" class="btn btn-secondary btn-sm" id="bannerUploadBtnDesktop"><i class="fas fa-upload"></i></button>
+                                            </div>
+                                            <small class="form-hint" id="bannerUploadStatusDesktop"></small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- IMAGEM MOBILE -->
+                                <div class="banner-image-field mobile">
+                                    <div class="banner-image-preview-box ${data.image_url_mobile ? 'has-image' : ''}" id="bannerImagePreviewMobile">
+                                        ${data.image_url_mobile 
+                                            ? `<img src="${Utils.escapeAttr(data.image_url_mobile)}" alt="Preview Mobile">` 
+                                            : '<i class="fas fa-mobile-alt"></i><span>Mobile</span>'}
+                                    </div>
+                                    <div class="banner-image-inputs">
+                                        <div class="form-group">
+                                            <label for="bannerImageUrlMobile">URL da Imagem Mobile (Retrato) - Opcional</label>
+                                            <div class="input-with-btn">
+                                                <input type="text" id="bannerImageUrlMobile" name="image_url_mobile" value="${Utils.escapeAttr(data.image_url_mobile || '')}" placeholder="https://exemplo.com/imagem-vertical.jpg">
+                                                <button type="button" class="btn btn-secondary btn-sm" id="bannerPreviewUrlBtnMobile"><i class="fas fa-eye"></i></button>
+                                            </div>
+                                            <small class="form-hint">Se não informada, a imagem desktop será usada no mobile.</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="bannerImageFileMobile">Ou faça upload</label>
+                                            <div class="input-with-btn">
+                                                <input type="file" id="bannerImageFileMobile" accept="image/*">
+                                                <button type="button" class="btn btn-secondary btn-sm" id="bannerUploadBtnMobile"><i class="fas fa-upload"></i></button>
+                                            </div>
+                                            <small class="form-hint" id="bannerUploadStatusMobile"></small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="bannerLink">Link (destino ao clicar)</label>
+                            <input type="text" id="bannerLink" name="link" value="${Utils.escapeAttr(data.link || '')}" placeholder="/categoria?category=vestuario">
+                        </div>
+                        <div class="form-group">
+                            <label for="bannerSort">Posição no Carrossel</label>
+                            <input type="number" id="bannerSort" name="sort_order" min="0" value="${data.sort_order || 0}">
+                            <small class="form-hint">Menor número aparece primeiro.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="bannerActive">Status</label>
+                            <select id="bannerActive" name="is_active">
+                                <option value="true" ${data.is_active ? 'selected' : ''}>Ativo</option>
+                                <option value="false" ${!data.is_active ? 'selected' : ''}>Inativo</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions" style="margin-top: 1.5rem;">
+                        <button type="button" class="btn btn-secondary" id="cancelBannerBtn">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="saveBannerBtn">Salvar</button>
+                    </div>
+                </form>
+            `;
+
+            // Helper para configurar o preview e upload
+            const setupImageField = (prefix) => {
+                const urlInput = body.querySelector(`#bannerImageUrl${prefix === 'Desktop' ? '' : 'Mobile'}`);
+                const fileInput = body.querySelector(`#bannerImageFile${prefix === 'Desktop' ? '' : 'Mobile'}`);
+                const preview = body.querySelector(`#bannerImagePreview${prefix}`);
+                const status = body.querySelector(`#bannerUploadStatus${prefix}`);
+                const previewBtn = body.querySelector(`#bannerPreviewUrlBtn${prefix}`);
+                const uploadBtn = body.querySelector(`#bannerUploadBtn${prefix}`);
+
+                const updatePreview = (url) => {
+                    if (url) {
+                        preview.innerHTML = `<img src="${url}" alt="Preview ${prefix}">`;
+                        preview.classList.add('has-image');
+                    } else {
+                        preview.innerHTML = prefix === 'Desktop' 
+                            ? '<i class="fas fa-image"></i><span>Desktop</span>' 
+                            : '<i class="fas fa-mobile-alt"></i><span>Mobile</span>';
+                        preview.classList.remove('has-image');
+                    }
+                };
+
+                previewBtn?.addEventListener('click', () => {
+                    const url = urlInput.value.trim();
+                    if (url) updatePreview(url);
+                });
+
+                uploadBtn?.addEventListener('click', async () => {
+                    const file = fileInput.files?.[0];
+                    if (!file) {
+                        status.textContent = 'Selecione um arquivo.';
+                        status.style.color = '#dc2626';
+                        return;
+                    }
+                    status.textContent = 'Enviando...';
+                    status.style.color = '#737373';
+                    uploadBtn.disabled = true;
+                    try {
+                        const url = await Uploader.upload(file);
+                        urlInput.value = url;
+                        updatePreview(url);
+                        status.textContent = 'Upload concluído!';
+                        status.style.color = '#22c55e';
+                    } catch (err) {
+                        status.textContent = err.message;
+                        status.style.color = '#dc2626';
+                    } finally {
+                        uploadBtn.disabled = false;
+                    }
+                });
+            };
+
+            setupImageField('Desktop');
+            setupImageField('Mobile');
+
+            body.querySelector('#cancelBannerBtn').addEventListener('click', () => this.close());
+            body.querySelector('#bannerForm').addEventListener('submit', (e) => this.handleSubmit(e));
+        },
+        async handleSubmit(e) {
+            e.preventDefault();
+            const form = e.target;
+            const btn = document.getElementById('saveBannerBtn');
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+
+            const formData = new FormData(form);
+            const data = {
+                title: formData.get('title').trim(),
+                subtitle: formData.get('subtitle').trim() || null,
+                image_url: formData.get('image_url').trim(),
+                image_url_mobile: formData.get('image_url_mobile').trim() || null, // <-- NOVO
+                link: formData.get('link').trim() || null,
+                sort_order: parseInt(formData.get('sort_order')) || 0,
+                is_active: formData.get('is_active') === 'true',
+            };
+
+            if (!data.image_url) {
+                Toast.error('A imagem desktop é obrigatória');
+                btn.disabled = false;
+                btn.innerHTML = original;
+                return;
+            }
+
+            try {
+                if (this.isNew) {
+                    await API.post('/banners', data);
+                    Toast.success('Banner criado!');
+                } else {
+                    await API.put(`/banners/${this.currentId}`, data);
+                    Toast.success('Banner atualizado!');
+                }
+                this.close();
+                await BannersPage.load();
+            } catch (error) {
+                Toast.error(error.data?.error || 'Erro ao salvar banner');
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
+        },
+    };
+
+    // ======================================================
+    // METRICS DETAIL MODAL (Drill-down dos KPIs) - COM ORDENAÇÃO
+    // ======================================================
+    const MetricsDetailModal = {
+        ctrl: null,
+        currentType: 'revenue',
+        currentPeriod: '30d',
+        currentPage: 1,
+        limit: 20,
+        filters: { status: '' },
+        sortState: { sort: null, order: 'asc' }, // ✅ NOVO ESTADO DE ORDENAÇÃO
+
+        init() {
+            this.ctrl = {
+                modal: document.getElementById('metricsDetailModal'),
+                body: document.getElementById('metricsDetailBody'),
+                closeBtn: document.getElementById('closeMetricsDetail'),
+            };
+            const { modal, closeBtn } = this.ctrl;
+            if (!modal) return;
+
+            closeBtn?.addEventListener('click', () => this.close());
+            modal?.addEventListener('click', (e) => {
+                if (e.target === modal) this.close();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal?.classList.contains('active')) this.close();
+            });
+        },
+
+        async open(type, period = '30d') {
+            this.currentType = type;
+            this.currentPeriod = period;
+            this.currentPage = 1;
+            this.filters.status = '';
+            this.sortState = { sort: null, order: 'asc' }; // Reseta a ordenação
+
+            const { modal, body } = this.ctrl;
+            if (!modal || !body) return;
+
+            ModalStack.push('metricsDetail', modal);
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            body.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>';
+
+            await this.load();
+        },
+
+        async load() {
+            const { body } = this.ctrl;
+            if (!body) return;
+
+            TableLoader.start(body);
+
+            try {
+                const params = new URLSearchParams({
+                    type: this.currentType,
+                    period: this.currentPeriod,
+                    page: this.currentPage,
+                    limit: this.limit,
+                });
+                if (this.filters.status) params.set('status', this.filters.status);
+
+                const data = await API.get(`/metrics/detail?${params.toString()}`);
+                this.render(data);
+            } catch (error) {
+                console.error('Erro ao carregar detalhes da métrica:', error);
+                body.innerHTML = '<div class="table-empty">Erro ao carregar detalhes. Tente novamente.</div>';
+            } finally {
+                TableLoader.stop(body);
+            }
+        },
+
+        // ✅ NOVO: Função genérica de ordenação
+        sortItems(items) {
+            if (!this.sortState.sort) return items;
+
+            const { sort, order } = this.sortState;
+            const multiplier = order === 'asc' ? 1 : -1;
+
+            return [...items].sort((a, b) => {
+                const valA = a[sort];
+                const valB = b[sort];
+
+                // Trata nulos/undefined
+                if (valA === null || valA === undefined) return 1;
+                if (valB === null || valB === undefined) return -1;
+
+                // Números
+                if (typeof valA === 'number' && typeof valB === 'number') {
+                    return (valA - valB) * multiplier;
+                }
+
+                // Datas (comparação por timestamp)
+                if (sort.includes('_at') || sort === 'date') {
+                    return (new Date(valA).getTime() - new Date(valB).getTime()) * multiplier;
+                }
+
+                // Strings (case insensitive)
+                return String(valA).localeCompare(String(valB), 'pt-BR', { sensitivity: 'base' }) * multiplier;
+            });
+        },
+
+        // ✅ NOVO: Gerenciador de cliques no cabeçalho
+        handleSort(key) {
+            if (this.sortState.sort === key) {
+                this.sortState.order = this.sortState.order === 'asc' ? 'desc' : 'asc';
+            } else {
+                this.sortState.sort = key;
+                this.sortState.order = 'asc';
+            }
+            // Não precisamos recarregar da API, apenas re-renderizar
+            // Mas precisamos do último `data` para não perder o resumo
+            // Vamos re-renderizar usando o último `data` salvo (ou chamar load novamente por segurança)
+            // Como os dados são paginados, o mais simples é chamar load() para manter a consistência
+            // Mas para performance, vamos apenas re-renderizar se tivermos os dados em cache
+            // Neste caso, vou chamar load() para garantir.
+            this.load();
+        },
+
+        render(data) {
+            const { body } = this.ctrl;
+            
+            const config = {
+                revenue:   { title: 'Detalhes da Receita', icon: 'fa-dollar-sign', color: 'accent' },
+                orders:    { title: 'Detalhes dos Pedidos', icon: 'fa-shopping-bag', color: 'blue' },
+                customers: { title: 'Novos Clientes', icon: 'fa-user-plus', color: 'purple' },
+                ticket:    { title: 'Detalhes do Ticket Médio', icon: 'fa-receipt', color: 'green' },
+            };
+            const cfg = config[this.currentType] || config.revenue;
+
+            let headerHtml = `
+                <div class="detail-header">
+                    <button class="back-modal" aria-label="Voltar" data-action="back">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="detail-header-icon metrics-kpi-icon-${cfg.color}">
+                        <i class="fas ${cfg.icon}"></i>
+                    </div>
+                    <div class="detail-header-info">
+                        <h2>${cfg.title}</h2>
+                        <p>Período: ${data.period || this.currentPeriod}</p>
+                    </div>
+                </div>
+            `;
+
+            let summaryHtml = '';
+            if (data.summary) {
+                const s = data.summary;
+                const items = [];
+                if (this.currentType === 'revenue') {
+                    items.push({ label: 'Total de Pedidos', value: s.total });
+                    items.push({ label: 'Receita Total', value: Utils.formatPrice(s.total_revenue), accent: true });
+                    items.push({ label: 'Ticket Médio', value: Utils.formatPrice(s.avg_ticket) });
+                } else if (this.currentType === 'customers') {
+                    items.push({ label: 'Total de Novos Clientes', value: s.total });
+                    items.push({ label: 'Desses, Compraram', value: s.buyers, accent: true });
+                } else if (this.currentType === 'orders') {
+                    items.push({ label: 'Total', value: s.total, accent: true });
+                    items.push({ label: 'Pendentes', value: s.pending });
+                    items.push({ label: 'Pagos', value: s.paid });
+                    items.push({ label: 'Enviados', value: s.shipped });
+                    items.push({ label: 'Entregues', value: s.delivered });
+                    items.push({ label: 'Cancelados', value: s.cancelled });
+                } else if (this.currentType === 'ticket') {
+                    items.push({ label: 'Total de Pedidos', value: s.total_orders });
+                    items.push({ label: 'Ticket Médio', value: Utils.formatPrice(s.avg_ticket), accent: true });
+                    items.push({ label: 'Mediana', value: Utils.formatPrice(s.median_ticket) });
+                    items.push({ label: 'Ticket Mínimo', value: Utils.formatPrice(s.min_ticket) });
+                    items.push({ label: 'Ticket Máximo', value: Utils.formatPrice(s.max_ticket) });
+                    items.push({ label: 'Receita Total', value: Utils.formatPrice(s.total_revenue) });
+                }
+
+                summaryHtml = `
+                    <div class="metrics-detail-summary">
+                        ${items.map(item => `
+                            <div class="detail-item">
+                                <span class="detail-item-label">${item.label}</span>
+                                <span class="detail-item-value ${item.accent ? 'accent' : ''}">${item.value}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            let filtersHtml = '';
+            if (this.currentType === 'orders') {
+                filtersHtml = `
+                    <div class="metrics-detail-filters">
+                        <label for="metricStatusFilter">Filtrar por status:</label>
+                        <select id="metricStatusFilter">
+                            <option value="">Todos</option>
+                            <option value="pending" ${this.filters.status === 'pending' ? 'selected' : ''}>Pendente</option>
+                            <option value="paid" ${this.filters.status === 'paid' ? 'selected' : ''}>Pago</option>
+                            <option value="shipped" ${this.filters.status === 'shipped' ? 'selected' : ''}>Enviado</option>
+                            <option value="delivered" ${this.filters.status === 'delivered' ? 'selected' : ''}>Entregue</option>
+                            <option value="cancelled" ${this.filters.status === 'cancelled' ? 'selected' : ''}>Cancelado</option>
+                        </select>
+                    </div>
+                `;
+            }
+
+            // ✅ APLICA A ORDENAÇÃO ANTES DE RENDERIZAR
+            const sortedItems = this.sortItems(data.items || []);
+
+            let tableHtml = '';
+            if (!sortedItems || sortedItems.length === 0) {
+                tableHtml = '<div class="table-empty">Nenhum registro encontrado no período.</div>';
+            } else {
+                if (this.currentType === 'revenue') {
+                    tableHtml = this.renderRevenueTable(sortedItems);
+                } else if (this.currentType === 'orders') {
+                    tableHtml = this.renderOrdersTable(sortedItems);
+                } else if (this.currentType === 'customers') {
+                    tableHtml = this.renderCustomersTable(sortedItems);
+                } else if (this.currentType === 'ticket') {
+                    tableHtml = this.renderTicketTable(data); // Ticket não usa tabela clássica
+                }
+            }
+
+            let paginationHtml = '';
+            if (data.pagination && data.pagination.pages > 1) {
+                const { page, pages } = data.pagination;
+                const buttons = [];
+                buttons.push(`<button ${page === 1 ? 'disabled' : ''} data-page="${page - 1}">«</button>`);
+                for (let i = 1; i <= pages; i++) {
+                    buttons.push(`<button class="${i === page ? 'active' : ''}" data-page="${i}">${i}</button>`);
+                }
+                buttons.push(`<button ${page === pages ? 'disabled' : ''} data-page="${page + 1}">»</button>`);
+                paginationHtml = `<div class="pagination">${buttons.join('')}</div>`;
+            }
+
+            body.innerHTML = headerHtml + summaryHtml + filtersHtml + tableHtml + paginationHtml;
+
+            // Eventos
+            body.querySelector('[data-action="back"]')?.addEventListener('click', () => this.handleBack());
+            
+            if (this.currentType === 'orders') {
+                body.querySelector('#metricStatusFilter')?.addEventListener('change', (e) => {
+                    this.filters.status = e.target.value;
+                    this.currentPage = 1;
+                    this.load();
+                });
+            }
+
+            // ✅ ADICIONA OS EVENTOS DE CLIQUE NOS CABEÇALHOS ORDENÁVEIS
+            body.querySelectorAll('th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    this.handleSort(th.dataset.sort);
+                });
+            });
+
+            body.querySelectorAll('button[data-page]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.currentPage = parseInt(btn.dataset.page);
+                    this.load();
+                });
+            });
+        },
+
+        // ✅ Helper para renderizar o cabeçalho da tabela com setas de ordenação
+        buildSortableHeader(label, key) {
+            const isActive = this.sortState.sort === key;
+            const arrow = isActive 
+                ? (this.sortState.order === 'asc' ? 'fa-sort-up' : 'fa-sort-down') 
+                : 'fa-sort';
+            return `<th data-sort="${key}" class="sortable ${isActive ? 'sort-' + this.sortState.order : ''}">${label} <i class="fas ${arrow}" style="font-size: 0.7em; opacity: 0.7; margin-left: 4px;"></i></th>`;
+        },
+
+        renderRevenueTable(items) {
+            return `<div class="table-wrapper"><table class="data-table metrics-detail-table">
+                <thead><tr>
+                    ${this.buildSortableHeader('Pedido', 'id')}
+                    ${this.buildSortableHeader('Data', 'created_at')}
+                    ${this.buildSortableHeader('Cliente', 'user_name')}
+                    ${this.buildSortableHeader('Pagamento', 'payment_method')}
+                    ${this.buildSortableHeader('Status', 'status')}
+                    ${this.buildSortableHeader('Total', 'total')}
+                </tr></thead>
+                <tbody>
+                    ${items.map(o => `
+                        <tr>
+                            <td><strong>#${o.id}</strong></td>
+                            <td>${Utils.formatDate(o.created_at)}</td>
+                            <td>
+                                <div class="metrics-detail-customer-name">${Utils.escapeHtml(o.user_name || '—')}</div>
+                                <div class="metrics-detail-customer-email">${Utils.escapeHtml(o.user_email || '')}</div>
+                            </td>
+                            <td class="col-center">${o.payment_method || '—'}</td>
+                            <td class="col-status"><span class="badge-status ${o.status}">${o.status}</span></td>
+                            <td class="col-money"><strong>${Utils.formatPrice(o.total)}</strong></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table></div>`;
+        },
+
+        renderOrdersTable(items) {
+            return `<div class="table-wrapper"><table class="data-table metrics-detail-table">
+                <thead><tr>
+                    ${this.buildSortableHeader('Pedido', 'id')}
+                    ${this.buildSortableHeader('Data', 'created_at')}
+                    ${this.buildSortableHeader('Cliente', 'user_name')}
+                    ${this.buildSortableHeader('Pagamento', 'payment_method')}
+                    ${this.buildSortableHeader('Status', 'status')}
+                    ${this.buildSortableHeader('Total', 'total')}
+                </tr></thead>
+                <tbody>
+                    ${items.map(o => `
+                        <tr>
+                            <td><strong>#${o.id}</strong></td>
+                            <td>${Utils.formatDate(o.created_at)}</td>
+                            <td>
+                                <div class="metrics-detail-customer-name">${Utils.escapeHtml(o.user_name || '—')}</div>
+                                <div class="metrics-detail-customer-email">${Utils.escapeHtml(o.user_email || '')}</div>
+                            </td>
+                            <td class="col-center">${o.payment_method || '—'}</td>
+                            <td class="col-status"><span class="badge-status ${o.status}">${o.status}</span></td>
+                            <td class="col-money"><strong>${Utils.formatPrice(o.total)}</strong></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table></div>`;
+        },
+
+        renderCustomersTable(items) {
+            return `<div class="table-wrapper"><table class="data-table metrics-detail-table">
+                <thead><tr>
+                    ${this.buildSortableHeader('Cliente', 'full_name')}
+                    ${this.buildSortableHeader('E-mail', 'email')}
+                    ${this.buildSortableHeader('Registro', 'registered_at')}
+                    ${this.buildSortableHeader('Pedidos', 'orders_count')}
+                    ${this.buildSortableHeader('Total Gasto', 'total_spent')}
+                </tr></thead>
+                <tbody>
+                    ${items.map(c => `
+                        <tr>
+                            <td><strong>${Utils.escapeHtml(c.full_name)}</strong></td>
+                            <td>${Utils.escapeHtml(c.email)}</td>
+                            <td>${Utils.formatDate(c.registered_at)}</td>
+                            <td class="col-center">${c.orders_count}</td>
+                            <td class="col-money"><strong>${Utils.formatPrice(c.total_spent)}</strong></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table></div>`;
+        },
+
+        renderTicketTable(data) {
+            // Ticket não usa tabela clássica, mas mantém o layout existente
+            return `
+                <div class="detail-section">
+                    <h3>Distribuição de Tickets</h3>
+                    <div class="ticket-bars">
+                        ${(data.distribution || []).map(d => {
+                            const maxCount = Math.max(...(data.distribution || []).map(x => x.count), 1);
+                            const width = (d.count / maxCount) * 100;
+                            return `
+                                <div class="ticket-bar-row">
+                                    <span class="ticket-bar-label">${d.range}</span>
+                                    <div class="ticket-bar-track">
+                                        <div class="ticket-bar-fill" style="width: ${width}%;"></div>
+                                    </div>
+                                    <span class="ticket-bar-value">${d.count} <small>pedidos</small></span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                <div class="detail-section">
+                    <h3>Top 5 Pedidos Acima da Média</h3>
+                    <div class="ranking-list">
+                        ${(data.top_above_avg || []).map(o => `
+                            <div class="ranking-item">
+                                <div class="ranking-position">#${o.id}</div>
+                                <div class="ranking-info">
+                                    <div class="ranking-name">${Utils.escapeHtml(o.user_name || '—')}</div>
+                                    <div class="ranking-meta">${Utils.formatDate(o.created_at)}</div>
+                                </div>
+                                <div class="ranking-value">${Utils.formatPrice(o.total)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        },
+
+        handleBack() {
+            ModalStack.back();
+            this._deactivate();
+        },
+
+        _deactivate() {
+            const { modal } = this.ctrl;
+            if (!modal) return;
+            modal.classList.remove('active');
+            document.body.style.overflow = ModalStack.size() > 0 ? 'hidden' : '';
+        },
+
+        close() {
+            const { modal } = this.ctrl;
+            ModalStack.closeFrom('metricsDetail');
+            if (modal) modal.classList.remove('active');
+            document.body.style.overflow = '';
+        },
     };
 
     // ======================================================
@@ -4861,12 +5976,16 @@
         TopSellersModal.init();
         MovementsModal.init();
         MetricsPage.init();
+        MetricsDetailModal.init();
         OrdersPage.init();
         OrderDetailModal.init();
         CouponModal.init();
         CouponUsagesModal.init();
         ReviewsPage.init();
         QnAPage.init();
+        CouponsPage.init();
+        BannersPage.init(); // Opcional: para carregar ao entrar na tela
+        BannerModal.init();
 
         await ProductForm.init();
         await MovementForm.init();

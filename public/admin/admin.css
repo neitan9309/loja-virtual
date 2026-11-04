@@ -698,6 +698,7 @@ body.sidebar-open .mobile-toggle {
 .data-table th.sortable {
     cursor: pointer;
     user-select: none;
+    position: relative;
     padding-right: 2rem;
 }
 
@@ -3620,6 +3621,172 @@ body.sidebar-open .mobile-toggle {
     margin-left: auto; /* Empurra o botão para a direita em telas grandes */
 }
 
+/* ======================================================
+   LISTA DE BANNERS - PAR DE IMAGENS (DESKTOP/MOBILE)
+   ====================================================== */
+.banner-item-images {
+    display: flex;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.banner-image-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.banner-image-preview img {
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--gray-200);
+    background: var(--gray-100);
+}
+
+/* Formato Desktop (Paisagem) */
+.banner-image-preview.desktop img {
+    width: 160px;
+    height: 90px;
+}
+
+/* Formato Mobile (Retrato) */
+.banner-image-preview.mobile img {
+    width: 60px;
+    height: 90px;
+}
+
+.banner-image-preview span {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-500);
+}
+
+/* ======================================================
+   MODAL DE BANNER - LAYOUT CORRIGIDO
+   ====================================================== */
+
+/* Container do par de imagens */
+.banner-image-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* Wrapper de cada campo de imagem */
+.banner-image-field {
+    display: grid;
+    grid-template-columns: 180px 1fr; /* Miniatura | Inputs */
+    gap: 1.25rem;
+    align-items: start;
+    padding: 1rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+}
+
+/* Ajuste para mobile (coluna única) */
+@media (max-width: 600px) {
+    .banner-image-field {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Miniatura (Preview) */
+.banner-image-preview-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--white);
+    border: 2px dashed var(--gray-300);
+    border-radius: 8px;
+    color: var(--gray-400);
+    font-size: 0.85rem;
+    overflow: hidden;
+    position: relative;
+    transition: var(--transition);
+}
+
+.banner-image-preview-box.has-image {
+    border-style: solid;
+    border-color: var(--accent);
+}
+
+.banner-image-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* Proporções das miniaturas */
+.banner-image-field.desktop .banner-image-preview-box {
+    width: 180px;
+    height: 101px; /* Proporção 16:9 */
+}
+
+.banner-image-field.mobile .banner-image-preview-box {
+    width: 100px;
+    height: 150px; /* Proporção 2:3 */
+}
+
+/* Inputs */
+.banner-image-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0; /* Impede o overflow dos inputs */
+}
+
+.banner-image-inputs .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.banner-image-inputs label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--gray-700);
+}
+
+.banner-image-inputs .input-with-btn {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.banner-image-inputs .input-with-btn input[type="text"] {
+    flex: 1;
+    min-width: 0; /* CRÍTICO: permite que o input encolha */
+}
+
+/* Ícone dentro do preview vazio */
+.banner-image-preview-box > i {
+    font-size: 2rem;
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+    .banner-item-images {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .banner-image-preview.desktop img {
+        width: 100%;
+        height: 140px;
+    }
+    .banner-image-preview.mobile img {
+        width: 70px;
+        height: 140px;
+    }
+}
+
 /* Responsivo para telas menores */
 @media (max-width: 768px) {
     .table-filters {
@@ -4040,5 +4207,156 @@ body.sidebar-open .mobile-toggle {
     .search-bar .btn {
         width: 100%;
         justify-content: center;
+    }
+}
+
+/* ======================================================
+   LISTA DE BANNERS (LAYOUT PERSONALIZADO)
+   ====================================================== */
+.banner-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.banner-item {
+    display: flex;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    transition: var(--transition);
+    align-items: flex-start;
+}
+
+.banner-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* Imagem do Banner */
+.banner-item-image {
+    width: 160px;
+    height: 90px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--gray-100);
+    flex-shrink: 0;
+    border: 1px solid var(--gray-200);
+}
+
+.banner-item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Informações */
+.banner-item-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.banner-item-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin: 0;
+    line-height: 1.3;
+}
+
+.banner-item-subtitle {
+    font-size: 0.85rem;
+    color: var(--gray-500);
+    margin: 0;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Metadados (Link, Ordem, Status) */
+.banner-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    align-items: center;
+}
+
+.banner-item-link {
+    font-size: 0.75rem;
+    color: var(--info);
+    background: var(--info-bg);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.banner-item-order {
+    font-size: 0.75rem;
+    color: var(--gray-600);
+    background: var(--gray-100);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.banner-item-status {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+}
+
+.banner-item-status.active {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.banner-item-status.inactive {
+    background: var(--gray-200);
+    color: var(--gray-600);
+}
+
+/* Ações */
+.banner-item-actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+    .banner-item {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .banner-item-image {
+        width: 100%;
+        height: 160px;
+    }
+
+    .banner-item-actions {
+        width: 100%;
+        justify-content: flex-end;
+        border-top: 1px solid var(--gray-100);
+        padding-top: 0.75rem;
     }
 }

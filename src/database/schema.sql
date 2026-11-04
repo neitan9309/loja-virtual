@@ -61,6 +61,26 @@ CREATE TABLE brands (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Em src/database/schema.sql
+
+-- ... (após a tabela brands) ...
+
+-- ======================================================
+-- BANNERS DA HOME
+-- ======================================================
+CREATE TABLE home_banners (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    subtitle VARCHAR(255),
+    image_url VARCHAR(500) NOT NULL,
+    image_url_mobile VARCHAR(500), -- <-- NOVA COLUNA
+    link VARCHAR(255),
+    sort_order INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ======================================================
 -- USUÁRIOS
 -- ======================================================
@@ -539,6 +559,8 @@ CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON orders FOR EACH ROW EXE
 CREATE TRIGGER update_payments_updated_at BEFORE UPDATE ON payments FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_product_questions_updated_at BEFORE UPDATE ON product_questions FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_product_answers_updated_at BEFORE UPDATE ON product_answers FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
+-- No final do schema.sql, junto aos outros triggers:
+CREATE TRIGGER update_home_banners_updated_at BEFORE UPDATE ON home_banners FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 
 -- ======================================================
 -- FIM DO SCHEMA

@@ -79,6 +79,7 @@
             document.title = `Pedido #${o.id} - Luxury Store`;
 
             this.renderHeader();
+            this.renderTracking();
             this.renderPayment();
             this.renderItems();
             this.renderAddress();
@@ -243,6 +244,67 @@
                 <div class="order-address-line"><strong>${U.escapeHtml(o.user_name || '—')}</strong></div>
                 <div class="order-address-line">${U.escapeHtml(parts || '—')}</div>
                 <div class="order-address-line">${U.escapeHtml(line2)}</div>
+            `;
+        },
+
+                // ==================================================
+        // RASTREAMENTO DO PEDIDO (STEPPER)
+        // ==================================================
+        renderTracking() {
+            const o = this.order;
+            const container = document.getElementById('orderTracking');
+            const stepsContainer = document.getElementById('trackingSteps');
+            const progressBar = document.getElementById('trackingProgressBar');
+
+            if (!container || !stepsContainer || !progressBar) return;
+
+            // Se o pedido foi cancelado, não mostramos o rastreamento de entrega
+            if (o.status === 'cancelled') {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'block';
+
+            // Define os passos possíveis
+            const steps = [
+                { key: 'pending',   label: 'Pedido Realizado', icon: 'fa-receipt' },
+                { key: 'paid',      label: 'Pagamento Aprovado', icon: 'fa-check-circle' },
+                { key: 'shipped',   label: 'Em Transporte',    icon: 'fa-truck' },
+                { key: 'delivered', label: 'Entregue',         icon: 'fa-box-open' }
+            ];
+
+            // Descobre o índice do status atual
+            const currentIndex = steps.findIndex(s => s.key === o.status);
+            
+            // Se por algum motivo o status não estiver na lista, não renderiza
+            if (currentIndex === -1) {
+                container.style.display = 'none';
+                return;
+            }
+
+            // Calcula a largura da barra de progresso
+            // Se for o primeiro passo, a barra fica em 0%.
+            // Se for o último, fica em 100%.
+            const progressPercent = (currentIndex / (steps.length - 1)) * 100;
+
+            // Renderiza os ícones e textos
+            stepsContainer.innerHTML = `
+                <div class="tracking-progress-bar" id="trackingProgressBar" style="width: ${progressPercent}%;"></div>
+                ${steps.map((step, index) => {
+                    let stateClass = '';
+                    if (index < currentIndex) stateClass = 'completed';
+                    else if (index === currentIndex) stateClass = 'active';
+
+                    return `
+                        <div class="tracking-step ${stateClass}">
+                            <div class="tracking-step-icon">
+                                <i class="fas ${step.icon}"></i>
+                            </div>
+                            <div class="tracking-step-label">${step.label}</div>
+                        </div>
+                    `;
+                }).join('')}
             `;
         },
 

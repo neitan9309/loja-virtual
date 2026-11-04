@@ -114,46 +114,20 @@
 
     <!-- ============ MAIN ============ -->
     <main id="main-content">
+        <!-- Substitua a section inteira do hero-carousel por esta: -->
         <section class="hero-carousel" id="heroCarousel" aria-label="Destaques da loja">
-            <div class="carousel-container">
-                <div class="carousel-slide active" role="tabpanel" aria-label="Slide 1 de 3">
-                    <img src="https://images.pexels.com/photos/14848071/pexels-photo-14848071.jpeg" alt="Coleção Outono 2024" loading="lazy" decoding="async">
-                    <div class="carousel-overlay"></div>
-                    <div class="carousel-content">
-                        <span class="carousel-tag">Nova Coleção</span>
-                        <h2>Outono 2024</h2>
-                        <p>Elegância atemporal para a nova estação</p>
-                        <a href="/categoria?category=vestuario" class="btn btn-outline">Ver Coleção</a>
-                    </div>
-                </div>
-                <div class="carousel-slide" role="tabpanel" aria-label="Slide 2 de 3">
-                    <img src="https://images.pexels.com/photos/9659891/pexels-photo-9659891.jpeg" alt="Perfumes importados" loading="lazy" decoding="async">
-                    <div class="carousel-overlay"></div>
-                    <div class="carousel-content">
-                        <span class="carousel-tag">Exclusivo</span>
-                        <h2>Perfumes Importados</h2>
-                        <p>Fragrâncias exclusivas com 20% de desconto</p>
-                        <a href="/categoria?category=perfumaria" class="btn btn-outline">Comprar Agora</a>
-                    </div>
-                </div>
-                <div class="carousel-slide" role="tabpanel" aria-label="Slide 3 de 3">
-                    <img src="https://images.pexels.com/photos/4753994/pexels-photo-4753994.jpeg" alt="Artigos esportivos" loading="lazy" decoding="async">
-                    <div class="carousel-overlay"></div>
-                    <div class="carousel-content">
-                        <span class="carousel-tag">Performance</span>
-                        <h2>Artigos Esportivos</h2>
-                        <p>Tecnologia e estilo para seus treinos</p>
-                        <a href="/categoria?category=artigos-esportivos" class="btn btn-outline">Explorar</a>
+            <div class="carousel-container" id="carouselContainer">
+                <!-- Slides serão injetados via JS -->
+                <div class="carousel-slide active" style="display: flex; align-items: center; justify-content: center; background: var(--gray-900);">
+                    <div class="loading-state" style="position: static;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <span>Carregando banners...</span>
                     </div>
                 </div>
             </div>
-            <div class="carousel-controls">
+            <div class="carousel-controls" id="carouselControls" style="display: none;">
                 <button class="carousel-btn prev-btn" aria-label="Slide anterior"><i class="fas fa-arrow-left"></i></button>
-                <div class="carousel-dots" role="tablist">
-                    <span class="dot active" data-index="0" role="tab" aria-label="Slide 1" aria-selected="true"></span>
-                    <span class="dot" data-index="1" role="tab" aria-label="Slide 2" aria-selected="false"></span>
-                    <span class="dot" data-index="2" role="tab" aria-label="Slide 3" aria-selected="false"></span>
-                </div>
+                <div class="carousel-dots" role="tablist" id="carouselDots"></div>
                 <button class="carousel-btn next-btn" aria-label="Próximo slide"><i class="fas fa-arrow-right"></i></button>
             </div>
         </section>

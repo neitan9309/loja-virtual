@@ -62,6 +62,11 @@
                 <i class="fas fa-question-circle"></i>
                 <span>Perguntas</span>
             </button>
+
+            <button class="nav-item" data-target="section-banners">
+                <i class="fas fa-images"></i>
+                <span>Banners</span>
+            </button>
             <!-- ✅ FIM DAS NOVAS ABAS -->
 
             <div class="nav-group open" id="navGroupRegistro">
@@ -277,61 +282,70 @@
 
         <!-- ==================== CUPONS ==================== -->
         <section class="section" id="section-coupons">
-            <header class="section-header">
-                <div>
-                    <h1>Cupons</h1>
-                    <p class="section-subtitle">Gerencie os cupons de desconto da loja</p>
-                </div>
-                <div class="coupons-header-actions">
-                    <button class="btn btn-primary" id="btnNewCoupon">
-                        <i class="fas fa-plus"></i>
-                        Novo Cupom
-                    </button>
-                    <button class="btn-refresh" id="refreshCoupons">
-                        <i class="fas fa-sync-alt"></i>
-                        <span>Atualizar</span>
-                    </button>
-                </div>
-            </header>
+    <header class="section-header">
+        <div>
+            <h1>Cupons</h1>
+            <p class="section-subtitle">Gerencie os cupons de desconto da loja</p>
+        </div>
+        <div class="coupons-header-actions">
+            <button class="btn btn-primary" id="btnNewCoupon">
+                <i class="fas fa-plus"></i> Novo Cupom
+            </button>
+            <button class="btn-refresh" id="refreshCoupons">
+                <i class="fas fa-sync-alt"></i> <span>Atualizar</span>
+            </button>
+        </div>
+    </header>
 
-            <div class="card">
-                <div class="card-header">
-                    <h2><i class="fas fa-ticket-alt"></i> Lista de Cupons</h2>
-                    <span class="coupons-count-hint" id="couponsCountHint"></span>
-                </div>
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-ticket-alt"></i> Lista de Cupons</h2>
+            <span class="coupons-count-hint" id="couponsCountHint"></span>
+        </div>
 
-                <div class="card-body">
-                    <div class="table-filters">
-                        <input
-                            type="text"
-                            class="table-filter-input table-filter-input--md"
-                            id="couponsSearch"
-                            placeholder="Buscar por código ou nome..."
-                        >
-                        <select class="table-filter-select" id="couponsStatusFilter">
-                            <option value="all">Todos</option>
-                            <option value="active">Ativos</option>
-                            <option value="inactive">Inativos</option>
-                            <option value="scheduled">Agendados</option>
-                            <option value="expired">Expirados</option>
-                        </select>
-                        <select class="table-filter-select" id="couponsSort">
-                            <option value="created_at">Data de criação</option>
-                            <option value="name">Nome</option>
-                            <option value="usage_count">Mais usados</option>
-                            <option value="end_date">Data de validade</option>
-                        </select>
+        <div class="card-body">
+            <!-- ✅ BOTÃO DE FILTROS COLAPSÁVEL -->
+            <button type="button" class="table-filters-toggle" id="couponsFiltersToggle">
+                <span><i class="fas fa-filter"></i> Filtros</span>
+                <span class="table-filters-badge" id="couponsFiltersBadge" style="display: none;">0</span>
+                <i class="fas fa-chevron-down table-filters-arrow"></i>
+            </button>
+
+            <!-- ✅ PAINEL DE FILTROS -->
+            <div class="table-filters-panel" id="couponsFiltersPanel">
+                <div class="table-filters-row">
+                    <input type="text" class="table-filter-input table-filter-input--md" id="couponsSearch" placeholder="Buscar por código ou nome...">
+                    <select class="table-filter-select" id="couponsStatusFilter">
+                        <option value="all">Todos</option>
+                        <option value="active">Ativos</option>
+                        <option value="inactive">Inativos</option>
+                        <option value="scheduled">Agendados</option>
+                        <option value="expired">Expirados</option>
+                    </select>
+                    <select class="table-filter-select" id="couponsSort">
+                        <option value="created_at">Data de criação</option>
+                        <option value="name">Nome</option>
+                        <option value="usage_count">Mais usados</option>
+                        <option value="end_date">Data de validade</option>
+                    </select>
+                </div>
+                <div class="table-filters-row">
+                    <div class="table-filter-actions">
                         <button class="table-filter-btn table-filter-btn--clear" id="clearCouponsFilters">
                             <i class="fas fa-times"></i> Limpar
                         </button>
                     </div>
-
-                    <div id="couponsList" class="coupons-list">
-                        <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
-                    </div>
                 </div>
             </div>
-        </section>
+
+            <div id="couponsList" class="coupons-list">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+            </div>
+
+            <div id="couponsPagination" class="pagination"></div>
+        </div>
+    </div>
+</section>
 
         <!-- ==================== MÉTRICAS ==================== -->
         <section class="section" id="section-metrics">
@@ -497,32 +511,133 @@
                     <i class="fas fa-sync-alt"></i> Atualizar
                 </button>
             </header>
-            <div class="card">
-                <div class="card-header">
-                    <h2><i class="fas fa-list"></i> Lista de Avaliações</h2>
+        <!-- Em public/admin/index.html, seção de Avaliações: -->
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fas fa-list"></i> Lista de Avaliações</h2>
+                <span class="coupons-count-hint" id="reviewsCountHint"></span>
+            </div>
+            <!-- Em public/admin/index.html, seção de Avaliações: -->
+            <div class="card-body">
+                <!-- ✅ FILTROS COLAPSÁVEIS -->
+                <button type="button" class="table-filters-toggle" id="reviewsFiltersToggle">
+                    <span><i class="fas fa-filter"></i> Filtros</span>
+                    <span class="table-filters-badge" id="reviewsFiltersBadge" style="display: none;">0</span>
+                    <i class="fas fa-chevron-down table-filters-arrow"></i>
+                </button>
+                <div class="table-filters-panel" id="reviewsFiltersPanel">
+                    <div class="table-filters-row">
+                        <input type="text" class="table-filter-input table-filter-input--md" id="reviewsSearch" placeholder="Buscar por cliente ou produto...">
+                        <select class="table-filter-select" id="reviewsRatingFilter">
+                            <option value="all">Todas as notas</option>
+                            <option value="5">5 estrelas</option>
+                            <option value="4">4 estrelas</option>
+                            <option value="3">3 estrelas</option>
+                            <option value="2">2 estrelas</option>
+                            <option value="1">1 estrela</option>
+                        </select>
+                        <select class="table-filter-select" id="reviewsPhotoFilter">
+                            <option value="all">Todas</option>
+                            <option value="with_photo">Com foto</option>
+                            <option value="without_photo">Sem foto</option>
+                        </select>
+                    </div>
+                    <div class="table-filters-row">
+                        <div class="table-filter-actions">
+                            <button class="table-filter-btn table-filter-btn--clear" id="clearReviewsFilters">
+                                <i class="fas fa-times"></i> Limpar
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-body" id="reviewsList">
+
+                <div id="reviewsList">
                     <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
                 </div>
+                
+                <!-- ✅ PAGINAÇÃO -->
+                <div id="reviewsPagination" class="pagination"></div>
             </div>
+        </div>
         </section>
 
         <!-- ==================== PERGUNTAS E RESPOSTAS ==================== -->
         <section class="section" id="section-qna">
+    <header class="section-header">
+        <div>
+            <h1>Perguntas e Respostas</h1>
+            <p class="section-subtitle">Responda às perguntas dos clientes</p>
+        </div>
+        <button class="btn-refresh" id="refreshQna">
+            <i class="fas fa-sync-alt"></i> Atualizar
+        </button>
+    </header>
+
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-comments"></i> Perguntas Recebidas</h2>
+            <span class="coupons-count-hint" id="qnaCountHint"></span>
+        </div>
+
+        <div class="card-body">
+            <!-- ✅ BOTÃO DE FILTROS COLAPSÁVEL -->
+            <button type="button" class="table-filters-toggle" id="qnaFiltersToggle">
+                <span><i class="fas fa-filter"></i> Filtros</span>
+                <span class="table-filters-badge" id="qnaFiltersBadge" style="display: none;">0</span>
+                <i class="fas fa-chevron-down table-filters-arrow"></i>
+            </button>
+
+            <!-- ✅ PAINEL DE FILTROS -->
+            <div class="table-filters-panel" id="qnaFiltersPanel">
+                <div class="table-filters-row">
+                    <input type="text" class="table-filter-input table-filter-input--md" id="qnaSearch" placeholder="Buscar por cliente, produto ou pergunta...">
+                    <select class="table-filter-select" id="qnaStatusFilter">
+                        <option value="all">Todas as perguntas</option>
+                        <option value="unanswered">Não respondidas</option>
+                        <option value="answered">Respondidas</option>
+                    </select>
+                </div>
+                <div class="table-filters-row">
+                    <div class="table-filter-actions">
+                        <button class="table-filter-btn table-filter-btn--clear" id="clearQnaFilters">
+                            <i class="fas fa-times"></i> Limpar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="qnaListContainer">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+            </div>
+
+            <div id="qnaPagination" class="pagination"></div>
+        </div>
+    </div>
+</section>
+
+                <!-- No corpo, junto às outras seções: -->
+        <section class="section" id="section-banners">
             <header class="section-header">
                 <div>
-                    <h1>Perguntas e Respostas</h1>
-                    <p class="section-subtitle">Responda às perguntas dos clientes</p>
+                    <h1>Banners da Home</h1>
+                    <p class="section-subtitle">Gerencie os banners do carrossel principal</p>
                 </div>
-                <button class="btn-refresh" id="refreshQna">
-                    <i class="fas fa-sync-alt"></i> Atualizar
-                </button>
+                <div class="coupons-header-actions">
+                    <button class="btn btn-primary" id="btnNewBanner">
+                        <i class="fas fa-plus"></i> Novo Banner
+                    </button>
+                    <button class="btn-refresh" id="refreshBanners">
+                        <i class="fas fa-sync-alt"></i> Atualizar
+                    </button>
+                </div>
             </header>
+
             <div class="card">
                 <div class="card-header">
-                    <h2><i class="fas fa-comments"></i> Perguntas Recebidas</h2>
+                    <h2><i class="fas fa-list"></i> Lista de Banners</h2>
+                    <span class="coupons-count-hint" id="bannersCountHint"></span>
                 </div>
-                <div class="card-body" id="qnaListContainer">
+                <div class="card-body" id="bannersList">
                     <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
                 </div>
             </div>
@@ -1096,6 +1211,16 @@
             <button class="close-modal" id="closeCouponUsages" aria-label="Fechar modal">&times;</button>
             <div id="couponUsagesBody">
                 <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+        <!-- MODAL DE BANNER -->
+    <div class="modal" id="bannerModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-coupon">
+            <button class="close-modal" id="closeBannerModal" aria-label="Fechar modal">&times;</button>
+            <div id="bannerModalBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
             </div>
         </div>
     </div>
