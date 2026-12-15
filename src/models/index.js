@@ -16,8 +16,10 @@ const Wishlist = require('./Wishlist');
 const Address = require('./Address');
 const QnA = require('./QnA');
 const HomeBanner = require('./HomeBanner');
+const Client = require('./Client');
+
 
 module.exports = {
     Product, Category, Brand, Promotion, Inventory, User,
-    Cart, Review, Order, Payment, Metrics, Wishlist, Address, QnA, HomeBanner,
+    Cart, Review, Order, Payment, Metrics, Wishlist, Address, QnA, HomeBanner, Client,
 };

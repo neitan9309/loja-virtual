@@ -69,6 +69,11 @@
             </button>
             <!-- ✅ FIM DAS NOVAS ABAS -->
 
+            <button class="nav-item" data-target="section-clients">
+                <i class="fas fa-users"></i>
+                <span>Clientes</span>
+            </button>
+
             <div class="nav-group open" id="navGroupRegistro">
                 <button class="nav-item nav-item-parent" data-toggle="registro" aria-expanded="true">
                     <i class="fas fa-plus-circle"></i>
@@ -639,6 +644,56 @@
                 </div>
                 <div class="card-body" id="bannersList">
                     <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="section-clients">
+            <header class="section-header">
+                <div>
+                    <h1>Clientes</h1>
+                    <p class="section-subtitle">Gerencie os clientes e veja o histórico de compras</p>
+                </div>
+                <button class="btn-refresh" id="refreshClients">
+                    <i class="fas fa-sync-alt"></i> Atualizar
+                </button>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-list"></i> Lista de Clientes</h2>
+                    <span class="coupons-count-hint" id="clientsCountHint"></span>
+                </div>
+
+                <div class="card-body">
+                    <!-- Filtros Colapsáveis -->
+                    <button type="button" class="table-filters-toggle" id="clientsFiltersToggle">
+                        <span><i class="fas fa-filter"></i> Filtros</span>
+                        <span class="table-filters-badge" id="clientsFiltersBadge" style="display: none;">0</span>
+                        <i class="fas fa-chevron-down table-filters-arrow"></i>
+                    </button>
+                    <div class="table-filters-panel" id="clientsFiltersPanel">
+                        <div class="table-filters-row">
+                            <input type="text" class="table-filter-input table-filter-input--md" id="clientsSearch" placeholder="Buscar por nome, email ou CPF...">
+                            <select class="table-filter-select" id="clientsStatusFilter">
+                                <option value="all">Todos os status</option>
+                                <option value="active">Ativos</option>
+                                <option value="inactive">Inativos</option>
+                            </select>
+                        </div>
+                        <div class="table-filters-row">
+                            <div class="table-filter-actions">
+                                <button class="table-filter-btn table-filter-btn--clear" id="clearClientsFilters">
+                                    <i class="fas fa-times"></i> Limpar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="clientsList">
+                        <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+                    </div>
+                    <div id="clientsPagination" class="pagination"></div>
                 </div>
             </div>
         </section>
@@ -1224,6 +1279,16 @@
             </div>
         </div>
     </div>
+
+    <!-- MODAL DE DETALHE DO CLIENTE -->
+<div class="modal" id="clientDetailModal" role="dialog" aria-modal="true">
+    <div class="modal-content modal-dashboard-detail">
+        <button class="close-modal" id="closeClientDetail" aria-label="Fechar modal">&times;</button>
+        <div id="clientDetailBody">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+        </div>
+    </div>
+</div>
 
     <script src="/admin/admin.js"></script>
 </body>
