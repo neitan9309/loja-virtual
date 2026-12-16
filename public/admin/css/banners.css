@@ -1,0 +1,301 @@
+/* ======================================================
+   public/admin/css/banners.css
+   Estilos exclusivos da página de Banners
+   ====================================================== */
+
+/* ---------- LISTA DE BANNERS ---------- */
+.banner-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.banner-item {
+    display: flex;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    transition: var(--transition);
+    align-items: flex-start;
+}
+
+.banner-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* Par de imagens (desktop/mobile) */
+.banner-item-images {
+    display: flex;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.banner-image-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.banner-image-preview img {
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--gray-200);
+    background: var(--gray-100);
+}
+
+/* Formato Desktop (Paisagem) */
+.banner-image-preview.desktop img {
+    width: 160px;
+    height: 90px;
+}
+
+/* Formato Mobile (Retrato) */
+.banner-image-preview.mobile img {
+    width: 60px;
+    height: 90px;
+}
+
+.banner-image-preview span {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-500);
+}
+
+/* Informações */
+.banner-item-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.banner-item-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin: 0;
+    line-height: 1.3;
+}
+
+.banner-item-subtitle {
+    font-size: 0.85rem;
+    color: var(--gray-500);
+    margin: 0;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Metadados */
+.banner-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    align-items: center;
+}
+
+.banner-item-link {
+    font-size: 0.75rem;
+    color: var(--info);
+    background: var(--info-bg);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.banner-item-order {
+    font-size: 0.75rem;
+    color: var(--gray-600);
+    background: var(--gray-100);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+/* Ações */
+.banner-item-actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+/* ---------- MODAL DE BANNER (compacto) ---------- */
+.modal-content.modal-banner {
+    max-width: 780px;
+    width: 95%;
+    max-height: 90vh;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal-banner #bannerModalBody {
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.modal-banner #bannerModalBody::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-banner #bannerModalBody::-webkit-scrollbar-thumb {
+    background: var(--gray-300);
+    border-radius: 10px;
+}
+
+/* Campos de imagem do banner */
+.banner-image-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.banner-image-field {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 1.25rem;
+    align-items: start;
+    padding: 1rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+}
+
+.banner-image-preview-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--white);
+    border: 2px dashed var(--gray-300);
+    border-radius: 8px;
+    color: var(--gray-400);
+    font-size: 0.85rem;
+    overflow: hidden;
+    position: relative;
+    transition: var(--transition);
+}
+
+.banner-image-preview-box.has-image {
+    border-style: solid;
+    border-color: var(--accent);
+}
+
+.banner-image-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.banner-image-field.desktop .banner-image-preview-box {
+    width: 180px;
+    height: 101px;
+}
+
+.banner-image-field.mobile .banner-image-preview-box {
+    width: 100px;
+    height: 150px;
+}
+
+.banner-image-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.banner-image-inputs .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.banner-image-inputs label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--gray-700);
+}
+
+.banner-image-inputs .input-with-btn {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.banner-image-inputs .input-with-btn input[type="text"] {
+    flex: 1;
+    min-width: 0;
+}
+
+.banner-image-preview-box > i {
+    font-size: 2rem;
+}
+
+/* ---------- RESPONSIVO ---------- */
+@media (max-width: 768px) {
+    .banner-item {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .banner-item-images {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .banner-image-preview.desktop img {
+        width: 100%;
+        height: 140px;
+    }
+
+    .banner-image-preview.mobile img {
+        width: 70px;
+        height: 140px;
+    }
+
+    .banner-item-actions {
+        width: 100%;
+        justify-content: flex-end;
+        border-top: 1px solid var(--gray-100);
+        padding-top: 0.75rem;
+    }
+
+    .modal-content.modal-banner {
+        width: 100%;
+        max-width: 100%;
+        max-height: 92vh;
+        padding: 1rem;
+        border-radius: 10px;
+    }
+
+    .banner-image-field {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .banner-image-field {
+        grid-template-columns: 1fr;
+    }
+}

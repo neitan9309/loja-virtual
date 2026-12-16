@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banners - Admin Luxury Store</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖼️</text></svg>">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/admin/css/base.css">
+    <link rel="stylesheet" href="/admin/css/components.css">
+    <link rel="stylesheet" href="/admin/css/layout.css">
+    <link rel="stylesheet" href="/admin/css/banners.css">
+</head>
+<body>
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="sidebar-logo">LUXURY</a>
+            <span class="sidebar-badge">Admin</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-item" href="/admin/index.html">
+                <i class="fas fa-chart-line"></i>
+                <span>Início</span>
+            </a>
+
+            <a class="nav-item" href="/admin/orders.html">
+                <i class="fas fa-receipt"></i>
+                <span>Pedidos</span>
+            </a>
+
+            <a class="nav-item" href="/admin/coupons.html">
+                <i class="fas fa-ticket-alt"></i>
+                <span>Cupons</span>
+            </a>
+
+            <a class="nav-item" href="/admin/metrics.html">
+                <i class="fas fa-chart-pie"></i>
+                <span>Métricas</span>
+            </a>
+
+            <a class="nav-item" href="/admin/reviews.html">
+                <i class="fas fa-star"></i>
+                <span>Avaliações</span>
+            </a>
+
+            <a class="nav-item" href="/admin/qna.html">
+                <i class="fas fa-question-circle"></i>
+                <span>Perguntas</span>
+            </a>
+
+            <a class="nav-item active" href="/admin/banners.html">
+                <i class="fas fa-images"></i>
+                <span>Banners</span>
+            </a>
+
+            <a class="nav-item" href="/admin/clients.html">
+                <i class="fas fa-users"></i>
+                <span>Clientes</span>
+            </a>
+
+            <div class="nav-group open" id="navGroupRegistro">
+                <button class="nav-item nav-item-parent" data-toggle="registro" aria-expanded="true">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Registro</span>
+                    <i class="fas fa-chevron-down nav-arrow"></i>
+                </button>
+                <div class="nav-submenu" id="submenuRegistro">
+                    <a class="nav-subitem" href="/admin/register-product.html">
+                        <i class="fas fa-box"></i>
+                        <span>Registrar Novo Produto</span>
+                    </a>
+                    <a class="nav-subitem" href="/admin/register-movement.html">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Registrar Movimentação</span>
+                    </a>
+                    <a class="nav-subitem" href="/admin/edit-product.html">
+                        <i class="fas fa-edit"></i>
+                        <span>Alterar Produto</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/" class="sidebar-back" target="_blank" rel="noopener">
+                <i class="fas fa-external-link-alt"></i>
+                <span>Ver Loja</span>
+            </a>
+            <button class="sidebar-back" id="adminLogoutBtn" type="button">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Sair</span>
+            </button>
+        </div>
+    </aside>
+
+    <button class="mobile-toggle" id="mobileToggle" aria-label="Abrir menu">
+        <i class="fas fa-bars"></i>
+    </button>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============ CONTEÚDO PRINCIPAL ============ -->
+    <main class="main-content">
+        <section id="section-banners">
+            <header class="section-header">
+                <div>
+                    <h1>Banners da Home</h1>
+                    <p class="section-subtitle">Gerencie os banners do carrossel principal</p>
+                </div>
+                <div class="coupons-header-actions">
+                    <button class="btn btn-primary" id="btnNewBanner">
+                        <i class="fas fa-plus"></i> Novo Banner
+                    </button>
+                    <button class="btn-refresh" id="refreshBanners">
+                        <i class="fas fa-sync-alt"></i> Atualizar
+                    </button>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-list"></i> Lista de Banners</h2>
+                    <span class="coupons-count-hint" id="bannersCountHint"></span>
+                </div>
+                <div class="card-body" id="bannersList">
+                    <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ============ TOASTS ============ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============ MODAL DE BANNER ============ -->
+    <div class="modal" id="bannerModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-banner">
+            <button class="close-modal" id="closeBannerModal" aria-label="Fechar modal">&times;</button>
+            <div id="bannerModalBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ SCRIPTS ============ -->
+    <script src="/admin/js/core/config.js"></script>
+    <script src="/admin/js/core/auth.js"></script>
+    <script src="/admin/js/core/utils.js"></script>
+    <script src="/admin/js/core/toast.js"></script>
+    <script src="/admin/js/core/api.js"></script>
+    <script src="/admin/js/core/modal-stack.js"></script>
+    <script src="/admin/js/core/components.js"></script>
+    <script src="/admin/js/core/layout.js"></script>
+
+    <script src="/admin/js/modules/banners.js"></script>
+    <script src="/admin/js/modules/banner-modal.js"></script>
+
+    <script src="/admin/js/pages/banners-page.js"></script>
+</body>
+</html>

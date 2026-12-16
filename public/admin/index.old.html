@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin - Luxury Store</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+    <!-- ============ GUARD DE AUTENTICAÇÃO ============ -->
+    <script>
+        (function () {
+            const token = localStorage.getItem('luxury_admin_token');
+            if (!token) {
+                window.location.replace('/admin/login');
+            }
+        })();
+    </script>
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="sidebar-logo">LUXURY</a>
+            <span class="sidebar-badge">Admin</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <button class="nav-item active" data-target="section-dashboard">
+                <i class="fas fa-chart-line"></i>
+                <span>Início</span>
+            </button>
+
+            <button class="nav-item" data-target="section-orders">
+                <i class="fas fa-receipt"></i>
+                <span>Pedidos</span>
+            </button>
+
+            <button class="nav-item" data-target="section-coupons">
+                <i class="fas fa-ticket-alt"></i>
+                <span>Cupons</span>
+            </button>
+
+            <button class="nav-item" data-target="section-metrics">
+                <i class="fas fa-chart-pie"></i>
+                <span>Métricas</span>
+            </button>
+
+            <!-- ✅ NOVAS ABAS ADICIONADAS AQUI -->
+            <button class="nav-item" data-target="section-reviews">
+                <i class="fas fa-star"></i>
+                <span>Avaliações</span>
+            </button>
+
+            <button class="nav-item" data-target="section-qna">
+                <i class="fas fa-question-circle"></i>
+                <span>Perguntas</span>
+            </button>
+
+            <button class="nav-item" data-target="section-banners">
+                <i class="fas fa-images"></i>
+                <span>Banners</span>
+            </button>
+            <!-- ✅ FIM DAS NOVAS ABAS -->
+
+            <button class="nav-item" data-target="section-clients">
+                <i class="fas fa-users"></i>
+                <span>Clientes</span>
+            </button>
+
+            <div class="nav-group open" id="navGroupRegistro">
+                <button class="nav-item nav-item-parent" data-toggle="registro" aria-expanded="true">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Registro</span>
+                    <i class="fas fa-chevron-down nav-arrow"></i>
+                </button>
+                <div class="nav-submenu" id="submenuRegistro">
+                    <button class="nav-subitem" data-target="section-register-product">
+                        <i class="fas fa-box"></i>
+                        <span>Registrar Novo Produto</span>
+                    </button>
+                    <button class="nav-subitem" data-target="section-register-movement">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Registrar Movimentação</span>
+                    </button>
+                    <button class="nav-subitem" data-target="section-edit-product">
+                        <i class="fas fa-edit"></i>
+                        <span>Alterar Produto</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/" class="sidebar-back" target="_blank" rel="noopener">
+                <i class="fas fa-external-link-alt"></i>
+                <span>Ver Loja</span>
+            </a>
+            <button class="sidebar-back" id="adminLogoutBtn" type="button">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Sair</span>
+            </button>
+        </div>
+    </aside>
+
+    <button class="mobile-toggle" id="mobileToggle" aria-label="Abrir menu">
+        <i class="fas fa-bars"></i>
+    </button>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============ CONTEÚDO PRINCIPAL ============ -->
+    <main class="main-content">
+
+        <!-- ==================== DASHBOARD ==================== -->
+        <section class="section active" id="section-dashboard">
+            <header class="section-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p class="section-subtitle">Visão geral do estado atual da loja</p>
+                </div>
+                <button class="btn-refresh" id="refreshDashboard">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>Atualizar</span>
+                </button>
+            </header>
+
+            <div class="kpi-grid">
+                <div class="kpi-card" data-kpi="totalProducts">
+                    <div class="kpi-icon kpi-icon-blue"><i class="fas fa-box"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Total de Produtos</span>
+                        <span class="kpi-value" id="kpiTotalProducts">—</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card" data-kpi="totalStock">
+                    <div class="kpi-icon kpi-icon-green"><i class="fas fa-warehouse"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Itens em Estoque</span>
+                        <span class="kpi-value" id="kpiTotalStock">—</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card" data-kpi="lowStock">
+                    <div class="kpi-icon kpi-icon-orange"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Estoque Baixo</span>
+                        <span class="kpi-value" id="kpiLowStock">—</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card" data-kpi="outOfStock">
+                    <div class="kpi-icon kpi-icon-red"><i class="fas fa-times-circle"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Sem Estoque</span>
+                        <span class="kpi-value" id="kpiOutOfStock">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-trophy"></i> Produtos Mais Vendidos</h2>
+                        <button class="btn-icon" id="viewAllTopSellers" title="Ver todos" type="button">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                    <div class="card-body" id="topProductsList">
+                        <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-history"></i> Movimentações Recentes</h2>
+                        <button class="btn-icon" id="viewAllMovements" title="Ver todos" type="button">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                    <div class="card-body" id="recentMovementsList">
+                        <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PEDIDOS ==================== -->
+        <section class="section" id="section-orders">
+            <header class="section-header">
+                <div>
+                    <h1>Pedidos</h1>
+                    <p class="section-subtitle">Acompanhe e gerencie os pedidos da loja</p>
+                </div>
+                <button class="btn-refresh" id="refreshOrders">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>Atualizar</span>
+                </button>
+            </header>
+
+            <div class="orders-kpi-grid">
+                <button type="button" class="orders-kpi-card active" data-order-filter="all">
+                    <div class="orders-kpi-icon orders-kpi-icon-all"><i class="fas fa-receipt"></i></div>
+                    <div class="orders-kpi-info">
+                        <span class="orders-kpi-label">Total</span>
+                        <span class="orders-kpi-value" id="ordersKpiTotal">—</span>
+                    </div>
+                </button>
+
+                <button type="button" class="orders-kpi-card" data-order-filter="pending">
+                    <div class="orders-kpi-icon orders-kpi-icon-warning"><i class="fas fa-hourglass-half"></i></div>
+                    <div class="orders-kpi-info">
+                        <span class="orders-kpi-label">Pendentes</span>
+                        <span class="orders-kpi-value" id="ordersKpiPending">—</span>
+                    </div>
+                </button>
+
+                <button type="button" class="orders-kpi-card" data-order-filter="paid">
+                    <div class="orders-kpi-icon orders-kpi-icon-orange"><i class="fas fa-box"></i></div>
+                    <div class="orders-kpi-info">
+                        <span class="orders-kpi-label">Aguardando envio</span>
+                        <span class="orders-kpi-value" id="ordersKpiPaid">—</span>
+                    </div>
+                </button>
+
+                <button type="button" class="orders-kpi-card" data-order-filter="shipped">
+                    <div class="orders-kpi-icon orders-kpi-icon-info"><i class="fas fa-truck"></i></div>
+                    <div class="orders-kpi-info">
+                        <span class="orders-kpi-label">Enviados</span>
+                        <span class="orders-kpi-value" id="ordersKpiShipped">—</span>
+                    </div>
+                </button>
+
+                <button type="button" class="orders-kpi-card" data-order-filter="delivered">
+                    <div class="orders-kpi-icon orders-kpi-icon-success"><i class="fas fa-check-circle"></i></div>
+                    <div class="orders-kpi-info">
+                        <span class="orders-kpi-label">Entregues</span>
+                        <span class="orders-kpi-value" id="ordersKpiDelivered">—</span>
+                    </div>
+                </button>
+
+                <button type="button" class="orders-kpi-card" data-order-filter="cancelled">
+                    <div class="orders-kpi-icon orders-kpi-icon-danger"><i class="fas fa-times-circle"></i></div>
+                    <div class="orders-kpi-info">
+                        <span class="orders-kpi-label">Cancelados</span>
+                        <span class="orders-kpi-value" id="ordersKpiCancelled">—</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-list"></i> Lista de Pedidos</h2>
+                    <span class="orders-count-hint" id="ordersCountHint"></span>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="ordersTable">
+                            <thead>
+                                <tr>
+                                    <th data-sort="id" data-type="number">Pedido</th>
+                                    <th data-sort="created_at" data-type="date" class="col-center">Data</th>
+                                    <th data-sort="user_name" data-type="string">Cliente</th>
+                                    <th data-sort="items_count" data-type="number" class="col-center">Itens</th>
+                                    <th data-sort="status" data-type="string" class="col-center">Status</th>
+                                    <th data-sort="shipping_status" data-type="string" class="col-center">Envio</th>
+                                    <th data-sort="payment_method" data-type="string" class="col-center">Pagamento</th>
+                                    <th data-sort="total" data-type="number" class="col-money">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="8" class="table-empty">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="ordersPagination" class="pagination"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CUPONS ==================== -->
+        <section class="section" id="section-coupons">
+    <header class="section-header">
+        <div>
+            <h1>Cupons</h1>
+            <p class="section-subtitle">Gerencie os cupons de desconto da loja</p>
+        </div>
+        <div class="coupons-header-actions">
+            <button class="btn btn-primary" id="btnNewCoupon">
+                <i class="fas fa-plus"></i> Novo Cupom
+            </button>
+            <button class="btn-refresh" id="refreshCoupons">
+                <i class="fas fa-sync-alt"></i> <span>Atualizar</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-ticket-alt"></i> Lista de Cupons</h2>
+            <span class="coupons-count-hint" id="couponsCountHint"></span>
+        </div>
+
+        <div class="card-body">
+            <!-- ✅ BOTÃO DE FILTROS COLAPSÁVEL -->
+            <button type="button" class="table-filters-toggle" id="couponsFiltersToggle">
+                <span><i class="fas fa-filter"></i> Filtros</span>
+                <span class="table-filters-badge" id="couponsFiltersBadge" style="display: none;">0</span>
+                <i class="fas fa-chevron-down table-filters-arrow"></i>
+            </button>
+
+            <!-- ✅ PAINEL DE FILTROS -->
+            <div class="table-filters-panel" id="couponsFiltersPanel">
+                <div class="table-filters-row">
+                    <input type="text" class="table-filter-input table-filter-input--md" id="couponsSearch" placeholder="Buscar por código ou nome...">
+                    <select class="table-filter-select" id="couponsStatusFilter">
+                        <option value="all">Todos</option>
+                        <option value="active">Ativos</option>
+                        <option value="inactive">Inativos</option>
+                        <option value="scheduled">Agendados</option>
+                        <option value="expired">Expirados</option>
+                    </select>
+                    <select class="table-filter-select" id="couponsSort">
+                        <option value="created_at">Data de criação</option>
+                        <option value="name">Nome</option>
+                        <option value="usage_count">Mais usados</option>
+                        <option value="end_date">Data de validade</option>
+                    </select>
+                </div>
+                <div class="table-filters-row">
+                    <div class="table-filter-actions">
+                        <button class="table-filter-btn table-filter-btn--clear" id="clearCouponsFilters">
+                            <i class="fas fa-times"></i> Limpar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="couponsList" class="coupons-list">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+            </div>
+
+            <div id="couponsPagination" class="pagination"></div>
+        </div>
+    </div>
+</section>
+
+        <!-- ==================== MÉTRICAS ==================== -->
+        <section class="section" id="section-metrics">
+            <header class="section-header">
+                <div>
+                    <h1>Métricas</h1>
+                    <p class="section-subtitle">Visão geral da saúde do negócio</p>
+                </div>
+                <div class="metrics-header-actions">
+                    <div class="period-selector" id="periodSelector" role="group" aria-label="Período das métricas">
+                        <button type="button" class="period-btn" data-period="7d">7 dias</button>
+                        <button type="button" class="period-btn active" data-period="30d">30 dias</button>
+                        <button type="button" class="period-btn" data-period="90d">90 dias</button>
+                        <button type="button" class="period-btn" data-period="12m">12 meses</button>
+                    </div>
+                    <button class="btn-refresh" id="refreshMetrics">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Atualizar</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="metrics-kpi-grid">
+                <div class="metrics-kpi-card">
+                    <div class="metrics-kpi-icon metrics-kpi-icon-accent"><i class="fas fa-dollar-sign"></i></div>
+                    <div class="metrics-kpi-info">
+                        <span class="metrics-kpi-label">Receita</span>
+                        <span class="metrics-kpi-value" id="metricsRevenue">—</span>
+                        <span class="metrics-kpi-delta" id="metricsRevenueDelta">—</span>
+                    </div>
+                </div>
+
+                <div class="metrics-kpi-card">
+                    <div class="metrics-kpi-icon metrics-kpi-icon-blue"><i class="fas fa-shopping-bag"></i></div>
+                    <div class="metrics-kpi-info">
+                        <span class="metrics-kpi-label">Pedidos</span>
+                        <span class="metrics-kpi-value" id="metricsOrders">—</span>
+                        <span class="metrics-kpi-delta" id="metricsOrdersDelta">—</span>
+                    </div>
+                </div>
+
+                <div class="metrics-kpi-card">
+                    <div class="metrics-kpi-icon metrics-kpi-icon-green"><i class="fas fa-receipt"></i></div>
+                    <div class="metrics-kpi-info">
+                        <span class="metrics-kpi-label">Ticket Médio</span>
+                        <span class="metrics-kpi-value" id="metricsTicketAvg">—</span>
+                        <span class="metrics-kpi-delta" id="metricsTicketAvgDelta">—</span>
+                    </div>
+                </div>
+
+                <div class="metrics-kpi-card">
+                    <div class="metrics-kpi-icon metrics-kpi-icon-purple"><i class="fas fa-user-plus"></i></div>
+                    <div class="metrics-kpi-info">
+                        <span class="metrics-kpi-label">Novos Clientes</span>
+                        <span class="metrics-kpi-value" id="metricsCustomers">—</span>
+                        <span class="metrics-kpi-delta" id="metricsCustomersDelta">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="metrics-charts-grid">
+                <div class="card metrics-card metrics-card-wide">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-line"></i> Receita ao longo do tempo</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container"><canvas id="chartRevenue"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card metrics-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-pie"></i> Pedidos por status</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container chart-container-donut"><canvas id="chartOrdersStatus"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card metrics-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-credit-card"></i> Formas de pagamento</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container chart-container-donut"><canvas id="chartPaymentMethods"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card metrics-card metrics-card-wide">
+                    <div class="card-header">
+                        <h2><i class="fas fa-layer-group"></i> Top categorias por receita</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container"><canvas id="chartTopCategories"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card metrics-card metrics-card-wide">
+                    <div class="card-header">
+                        <h2><i class="fas fa-exchange-alt"></i> Movimentações de estoque</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container"><canvas id="chartStockMovements"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card metrics-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-user-plus"></i> Novos clientes</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container"><canvas id="chartNewCustomers"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card metrics-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-tags"></i> Distribuição de preços</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container"><canvas id="chartPriceDistribution"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card metrics-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-crown"></i> Top 10 clientes por receita</h2>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="topCustomersTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Cliente</th>
+                                    <th>E-mail</th>
+                                    <th>Pedidos</th>
+                                    <th>Receita</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="5" class="table-empty">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="metrics-footer">
+                <span id="metricsGeneratedAt"></span>
+            </footer>
+        </section>
+
+        <!-- ==================== AVALIAÇÕES ==================== -->
+        <section class="section" id="section-reviews">
+            <header class="section-header">
+                <div>
+                    <h1>Avaliações</h1>
+                    <p class="section-subtitle">Gerencie as avaliações dos produtos</p>
+                </div>
+                <button class="btn-refresh" id="refreshReviews">
+                    <i class="fas fa-sync-alt"></i> Atualizar
+                </button>
+            </header>
+        <!-- Em public/admin/index.html, seção de Avaliações: -->
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fas fa-list"></i> Lista de Avaliações</h2>
+                <span class="coupons-count-hint" id="reviewsCountHint"></span>
+            </div>
+            <!-- Em public/admin/index.html, seção de Avaliações: -->
+            <div class="card-body">
+                <!-- ✅ FILTROS COLAPSÁVEIS -->
+                <button type="button" class="table-filters-toggle" id="reviewsFiltersToggle">
+                    <span><i class="fas fa-filter"></i> Filtros</span>
+                    <span class="table-filters-badge" id="reviewsFiltersBadge" style="display: none;">0</span>
+                    <i class="fas fa-chevron-down table-filters-arrow"></i>
+                </button>
+                <div class="table-filters-panel" id="reviewsFiltersPanel">
+                    <div class="table-filters-row">
+                        <input type="text" class="table-filter-input table-filter-input--md" id="reviewsSearch" placeholder="Buscar por cliente ou produto...">
+                        <select class="table-filter-select" id="reviewsRatingFilter">
+                            <option value="all">Todas as notas</option>
+                            <option value="5">5 estrelas</option>
+                            <option value="4">4 estrelas</option>
+                            <option value="3">3 estrelas</option>
+                            <option value="2">2 estrelas</option>
+                            <option value="1">1 estrela</option>
+                        </select>
+                        <select class="table-filter-select" id="reviewsPhotoFilter">
+                            <option value="all">Todas</option>
+                            <option value="with_photo">Com foto</option>
+                            <option value="without_photo">Sem foto</option>
+                        </select>
+                    </div>
+                    <div class="table-filters-row">
+                        <div class="table-filter-actions">
+                            <button class="table-filter-btn table-filter-btn--clear" id="clearReviewsFilters">
+                                <i class="fas fa-times"></i> Limpar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reviewsList">
+                    <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+                </div>
+                
+                <!-- ✅ PAGINAÇÃO -->
+                <div id="reviewsPagination" class="pagination"></div>
+            </div>
+        </div>
+        </section>
+
+        <!-- ==================== PERGUNTAS E RESPOSTAS ==================== -->
+        <section class="section" id="section-qna">
+    <header class="section-header">
+        <div>
+            <h1>Perguntas e Respostas</h1>
+            <p class="section-subtitle">Responda às perguntas dos clientes</p>
+        </div>
+        <button class="btn-refresh" id="refreshQna">
+            <i class="fas fa-sync-alt"></i> Atualizar
+        </button>
+    </header>
+
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-comments"></i> Perguntas Recebidas</h2>
+            <span class="coupons-count-hint" id="qnaCountHint"></span>
+        </div>
+
+        <div class="card-body">
+            <!-- ✅ BOTÃO DE FILTROS COLAPSÁVEL -->
+            <button type="button" class="table-filters-toggle" id="qnaFiltersToggle">
+                <span><i class="fas fa-filter"></i> Filtros</span>
+                <span class="table-filters-badge" id="qnaFiltersBadge" style="display: none;">0</span>
+                <i class="fas fa-chevron-down table-filters-arrow"></i>
+            </button>
+
+            <!-- ✅ PAINEL DE FILTROS -->
+            <div class="table-filters-panel" id="qnaFiltersPanel">
+                <div class="table-filters-row">
+                    <input type="text" class="table-filter-input table-filter-input--md" id="qnaSearch" placeholder="Buscar por cliente, produto ou pergunta...">
+                    <select class="table-filter-select" id="qnaStatusFilter">
+                        <option value="all">Todas as perguntas</option>
+                        <option value="unanswered">Não respondidas</option>
+                        <option value="answered">Respondidas</option>
+                    </select>
+                </div>
+                <div class="table-filters-row">
+                    <div class="table-filter-actions">
+                        <button class="table-filter-btn table-filter-btn--clear" id="clearQnaFilters">
+                            <i class="fas fa-times"></i> Limpar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="qnaListContainer">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+            </div>
+
+            <div id="qnaPagination" class="pagination"></div>
+        </div>
+    </div>
+</section>
+
+                <!-- No corpo, junto às outras seções: -->
+        <section class="section" id="section-banners">
+            <header class="section-header">
+                <div>
+                    <h1>Banners da Home</h1>
+                    <p class="section-subtitle">Gerencie os banners do carrossel principal</p>
+                </div>
+                <div class="coupons-header-actions">
+                    <button class="btn btn-primary" id="btnNewBanner">
+                        <i class="fas fa-plus"></i> Novo Banner
+                    </button>
+                    <button class="btn-refresh" id="refreshBanners">
+                        <i class="fas fa-sync-alt"></i> Atualizar
+                    </button>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-list"></i> Lista de Banners</h2>
+                    <span class="coupons-count-hint" id="bannersCountHint"></span>
+                </div>
+                <div class="card-body" id="bannersList">
+                    <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="section-clients">
+            <header class="section-header">
+                <div>
+                    <h1>Clientes</h1>
+                    <p class="section-subtitle">Gerencie os clientes e veja o histórico de compras</p>
+                </div>
+                <button class="btn-refresh" id="refreshClients">
+                    <i class="fas fa-sync-alt"></i> Atualizar
+                </button>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-list"></i> Lista de Clientes</h2>
+                    <span class="coupons-count-hint" id="clientsCountHint"></span>
+                </div>
+
+                <div class="card-body">
+                    <!-- Filtros Colapsáveis -->
+                    <button type="button" class="table-filters-toggle" id="clientsFiltersToggle">
+                        <span><i class="fas fa-filter"></i> Filtros</span>
+                        <span class="table-filters-badge" id="clientsFiltersBadge" style="display: none;">0</span>
+                        <i class="fas fa-chevron-down table-filters-arrow"></i>
+                    </button>
+                    <div class="table-filters-panel" id="clientsFiltersPanel">
+                        <div class="table-filters-row">
+                            <input type="text" class="table-filter-input table-filter-input--md" id="clientsSearch" placeholder="Buscar por nome, email ou CPF...">
+                            <select class="table-filter-select" id="clientsStatusFilter">
+                                <option value="all">Todos os status</option>
+                                <option value="active">Ativos</option>
+                                <option value="inactive">Inativos</option>
+                            </select>
+                        </div>
+                        <div class="table-filters-row">
+                            <div class="table-filter-actions">
+                                <button class="table-filter-btn table-filter-btn--clear" id="clearClientsFilters">
+                                    <i class="fas fa-times"></i> Limpar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="clientsList">
+                        <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+                    </div>
+                    <div id="clientsPagination" class="pagination"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== REGISTRAR NOVO PRODUTO ==================== -->
+        <section class="section" id="section-register-product">
+            <header class="section-header">
+                <div>
+                    <h1>Registrar Novo Produto</h1>
+                    <p class="section-subtitle">Adicione um novo produto ao catálogo</p>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-plus"></i> Novo Produto</h2>
+                </div>
+                <div class="card-body">
+                    <form id="productForm" class="form-grid">
+                        <div class="form-group form-group-full">
+                            <label for="prodName">Nome do Produto *</label>
+                            <input type="text" id="prodName" name="name" required maxlength="150" placeholder="Ex: Camisa Social Slim">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodSlug">Slug (URL) *</label>
+                            <input type="text" id="prodSlug" name="slug" required maxlength="150" placeholder="ex: camisa-social-slim">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodSku">SKU *</label>
+                            <input type="text" id="prodSku" name="sku" required maxlength="50" placeholder="ex: CAM-SOC-001">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodCategoryRoot">Categoria Principal *</label>
+                            <select id="prodCategoryRoot" required>
+                                <option value="">Carregando...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodCategoryGender">Gênero *</label>
+                            <select id="prodCategoryGender" required disabled>
+                                <option value="">Selecione a categoria primeiro</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="prodCategoryType">Tipo de Produto *</label>
+                            <select id="prodCategoryType" name="category_id" required disabled>
+                                <option value="">Selecione o gênero primeiro</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodBrand">Marca</label>
+                            <select id="prodBrand" name="brand_id">
+                                <option value="">Carregando...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodPrice">Preço (R$) *</label>
+                            <input type="number" id="prodPrice" name="price" step="0.01" min="0" required placeholder="0,00">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodCost">Preço de Custo (R$)</label>
+                            <input type="number" id="prodCost" name="cost_price" step="0.01" min="0" placeholder="0,00">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodStock">Estoque Inicial *</label>
+                            <input type="number" id="prodStock" name="stock_quantity" min="0" value="0" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodWeight">Peso (kg)</label>
+                            <input type="number" id="prodWeight" name="weight" step="0.01" min="0" placeholder="0,00">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prodDimensions">Dimensões (LxAxP)</label>
+                            <input type="text" id="prodDimensions" name="dimensions" maxlength="50" placeholder="ex: 30x20x5">
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="prodShortDesc">Descrição Curta</label>
+                            <input type="text" id="prodShortDesc" name="short_description" maxlength="300" placeholder="Resumo exibido nas listagens">
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="prodDesc">Descrição Completa *</label>
+                            <textarea id="prodDesc" name="description" rows="4" required placeholder="Descreva o produto em detalhes..."></textarea>
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label>Imagem do Produto</label>
+                            <div class="image-input-wrapper">
+                                <div class="image-preview" id="newProductPreview">
+                                    <i class="fas fa-image"></i>
+                                    <span>Sem imagem</span>
+                                </div>
+                                <div class="image-inputs">
+                                    <div class="form-group">
+                                        <label for="prodImageUrl">URL da Imagem</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="prodImageUrl" name="image_url" placeholder="https://exemplo.com/imagem.jpg">
+                                            <button type="button" class="btn btn-secondary btn-sm" id="btnPreviewUrl">
+                                                <i class="fas fa-eye"></i> Pré-visualizar
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="prodImageFile">Ou envie um arquivo</label>
+                                        <div class="input-with-btn">
+                                            <input type="file" id="prodImageFile" accept="image/*">
+                                            <button type="button" class="btn btn-secondary btn-sm" id="btnUploadImage">
+                                                <i class="fas fa-upload"></i> Enviar
+                                            </button>
+                                        </div>
+                                        <small class="form-hint" id="uploadStatus"></small>
+                                    </div>
+
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btnClearImage">
+                                        <i class="fas fa-times"></i> Limpar imagem
+                                    </button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="prodImageFinal" name="uploaded_image_url">
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <div class="checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="prodFeatured" name="is_featured">
+                                    <span>Produto em destaque</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="prodNew" name="is_new">
+                                    <span>Produto novo</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="prodBestSeller" name="is_best_seller">
+                                    <span>Mais vendido</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="prodActive" name="is_active" checked>
+                                    <span>Produto ativo</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions form-group-full">
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Limpar
+                            </button>
+                            <button type="submit" class="btn btn-primary" id="submitProduct">
+                                <i class="fas fa-check"></i> Cadastrar Produto
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-history"></i> Adições Recentes</h2>
+                    <button class="btn-icon" id="refreshRecentProducts" title="Atualizar">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="recentProductsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome</th>
+                                    <th>SKU</th>
+                                    <th>Preço</th>
+                                    <th>Estoque</th>
+                                    <th>Categoria</th>
+                                    <th>Criado em</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="7" class="table-empty">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== REGISTRAR MOVIMENTAÇÃO ==================== -->
+        <section class="section" id="section-register-movement">
+            <header class="section-header">
+                <div>
+                    <h1>Registrar Movimentação</h1>
+                    <p class="section-subtitle">Registre entradas e saídas de estoque manualmente</p>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-exchange-alt"></i> Nova Movimentação</h2>
+                </div>
+                <div class="card-body">
+                    <form id="movementForm" class="form-grid">
+                        <div class="form-group form-group-full">
+                            <label for="movProduct">Produto *</label>
+                            <div class="product-picker">
+                                <div class="product-picker-display" id="movProductDisplay" role="button" tabindex="0">
+                                    <i class="fas fa-box-open"></i>
+                                    <span id="movProductName">Nenhum produto selecionado</span>
+                                    <button type="button" class="product-picker-btn" id="movSelectProductBtn">
+                                        <i class="fas fa-search"></i> Selecionar
+                                    </button>
+                                </div>
+                                <input type="hidden" id="movProduct" name="product_id">
+                                <small class="form-hint" id="movProductStock"></small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movType">Tipo de Movimentação *</label>
+                            <select id="movType" name="movement_type" required>
+                                <option value="in">Entrada (in)</option>
+                                <option value="out">Saída (out)</option>
+                                <option value="adjustment">Ajuste (adjustment)</option>
+                                <option value="return">Devolução (return)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movQuantity">Quantidade *</label>
+                            <input type="number" id="movQuantity" name="quantity" min="1" required placeholder="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movReason">Motivo</label>
+                            <input type="text" id="movReason" name="reason" maxlength="100" placeholder="ex: Venda, Reposição, Avaria">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movRefType">Tipo de Referência</label>
+                            <input type="text" id="movRefType" name="reference_type" maxlength="50" placeholder="ex: order, purchase">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="movRefId">ID da Referência</label>
+                            <input type="number" id="movRefId" name="reference_id" min="0" placeholder="Opcional">
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="movNotes">Observações</label>
+                            <textarea id="movNotes" name="notes" rows="3" placeholder="Anotações adicionais..."></textarea>
+                        </div>
+
+                        <div class="form-actions form-group-full">
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Limpar
+                            </button>
+                            <button type="submit" class="btn btn-primary" id="submitMovement">
+                                <i class="fas fa-check"></i> Registrar Movimentação
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-history"></i> Movimentações Recentes</h2>
+                    <button class="btn-icon" id="refreshRecentMovements" title="Atualizar">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="recentMovementsTable">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Produto</th>
+                                    <th>Tipo</th>
+                                    <th>Qtd.</th>
+                                    <th>Anterior</th>
+                                    <th>Atual</th>
+                                    <th>Motivo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="7" class="table-empty">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ALTERAR PRODUTO ==================== -->
+        <section class="section" id="section-edit-product">
+
+            <div id="editSearchView">
+                <header class="section-header">
+                    <div>
+                        <h1>Alterar Produto</h1>
+                        <p class="section-subtitle">Busque um produto para editar</p>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="search-bar">
+                            <div class="search-input-wrapper">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="editSearchInput" placeholder="Buscar por nome, SKU ou ID...">
+                            </div>
+                            <button class="btn btn-primary" id="editSearchBtn">
+                                <i class="fas fa-search"></i> Buscar
+                            </button>
+                            <button class="btn btn-secondary" id="editViewAllBtn">
+                                <i class="fas fa-list"></i> Ver Todos
+                            </button>
+                        </div>
+                        <div id="editSearchResults" class="search-results">
+                            <p class="search-hint">
+                                <i class="fas fa-info-circle"></i>
+                                Digite o nome, SKU ou ID de um produto e clique em buscar, ou clique em "Ver Todos"
+                            </p>
+                        </div>
+                        <div id="editPagination" class="pagination"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="editProductView" style="display: none;">
+                <header class="section-header">
+                    <div>
+                        <button class="btn btn-secondary" id="backToSearchBtn">
+                            <i class="fas fa-arrow-left"></i> Voltar para busca
+                        </button>
+                        <h1 class="edit-title">Editando: <span id="editProductName">—</span></h1>
+                        <p class="section-subtitle">Altere apenas os campos que desejar</p>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-image"></i> Imagens</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="image-gallery" id="editImageGallery">
+                            <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando imagens...</span></div>
+                        </div>
+
+                        <div class="add-image-form">
+                            <h3>Adicionar nova imagem</h3>
+                            <div class="form-grid">
+                                <div class="form-group form-group-full">
+                                    <label for="editNewImageUrl">URL da imagem</label>
+                                    <input type="text" id="editNewImageUrl" placeholder="https://exemplo.com/imagem.jpg">
+                                </div>
+                                <div class="form-group form-group-full">
+                                    <label for="editNewImageFile">Ou envie um arquivo</label>
+                                    <div class="input-with-btn">
+                                        <input type="file" id="editNewImageFile" accept="image/*">
+                                        <button type="button" class="btn btn-secondary btn-sm" id="editUploadImageBtn">
+                                            <i class="fas fa-upload"></i> Enviar
+                                        </button>
+                                    </div>
+                                    <small class="form-hint" id="editUploadStatus"></small>
+                                </div>
+                                <div class="form-actions form-group-full">
+                                    <button type="button" class="btn btn-primary" id="editAddImageBtn">
+                                        <i class="fas fa-plus"></i> Adicionar imagem
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-edit"></i> Atributos</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="field-editor-list" id="fieldEditorList"></div>
+                    </div>
+                </div>
+
+                <div class="danger-zone">
+                    <div class="danger-header">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <h3>Zona de perigo</h3>
+                            <p>Esta ação não pode ser desfeita facilmente</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-danger" id="editDeleteProductBtn">
+                        <i class="fas fa-trash-alt"></i> Deletar produto
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ============ TOASTS ============ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============ MODAL DE DETALHES (produto) ============ -->
+    <div class="modal" id="detailModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-detail">
+            <button class="close-modal" id="closeDetailModal" aria-label="Fechar modal">&times;</button>
+            <div class="detail-loading" id="detailLoading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Carregando detalhes...</span>
+            </div>
+            <div class="detail-body" id="detailBody" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE SELEÇÃO DE PRODUTOS ============ -->
+    <div class="modal product-picker-modal" id="productPickerModal" role="dialog" aria-modal="true">
+        <div class="modal-content product-picker-content">
+            <button class="close-modal" id="closeProductPicker" aria-label="Fechar modal">&times;</button>
+
+            <div class="product-picker-header">
+                <h2><i class="fas fa-boxes"></i> <span id="pickerTitle">Todos os Produtos</span></h2>
+                <p class="picker-subtitle" id="pickerSubtitle">Use os filtros para encontrar o produto</p>
+            </div>
+
+            <div class="picker-filters-wrapper">
+                <button type="button" class="picker-filters-toggle" id="pickerToggleFilters">
+                    <span><i class="fas fa-filter"></i> Filtros</span>
+                    <span class="picker-filters-badge" id="pickerFiltersBadge" style="display: none;">0</span>
+                    <i class="fas fa-chevron-down picker-filters-arrow"></i>
+                </button>
+
+                <div class="picker-filters" id="pickerFilters" style="display: none;">
+                    <div class="picker-filter-row">
+                        <div class="picker-filter-input">
+                            <label for="pickerSearch">Buscar por nome</label>
+                            <input type="text" id="pickerSearch" placeholder="Digite o nome do produto...">
+                        </div>
+                    </div>
+
+                    <div class="picker-filter-row picker-filter-row-3">
+                        <div class="picker-filter-input">
+                            <label for="pickerMinPrice">Preço mínimo</label>
+                            <input type="number" id="pickerMinPrice" step="0.01" min="0" placeholder="R$ 0,00">
+                        </div>
+                        <div class="picker-filter-input">
+                            <label for="pickerMaxPrice">Preço máximo</label>
+                            <input type="number" id="pickerMaxPrice" step="0.01" min="0" placeholder="R$ 9.999,00">
+                        </div>
+                        <div class="picker-filter-input">
+                            <label for="pickerStock">Estoque</label>
+                            <select id="pickerStock">
+                                <option value="all">Todos</option>
+                                <option value="in">Em estoque</option>
+                                <option value="low">Estoque baixo</option>
+                                <option value="out">Sem estoque</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="picker-filter-row">
+                        <div class="picker-filter-input">
+                            <label for="pickerSort">Ordenar por</label>
+                            <select id="pickerSort">
+                                <option value="date_desc">Data (mais recentes)</option>
+                                <option value="date_asc">Data (mais antigos)</option>
+                                <option value="name_asc">Alfabética (A-Z)</option>
+                                <option value="name_desc">Alfabética (Z-A)</option>
+                                <option value="price_asc">Preço (menor primeiro)</option>
+                                <option value="price_desc">Preço (maior primeiro)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="picker-filter-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="pickerClearFilters">
+                            <i class="fas fa-times"></i> Limpar filtros
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="pickerApplyFilters">
+                            <i class="fas fa-check"></i> Aplicar filtros
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="picker-list" id="pickerList">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+
+            <div class="picker-pagination" id="pickerPagination"></div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE DETALHES DO DASHBOARD (KPIs) ============ -->
+    <div class="modal" id="dashboardDetailModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-dashboard-detail">
+            <button class="close-modal" id="closeDashboardDetail" aria-label="Fechar modal">&times;</button>
+            <div id="dashboardDetailBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE PRODUTOS MAIS VENDIDOS ============ -->
+    <div class="modal" id="topSellersModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-dashboard-detail">
+            <button class="close-modal" id="closeTopSellers" aria-label="Fechar modal">&times;</button>
+            <div id="topSellersBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE MOVIMENTAÇÕES ============ -->
+    <div class="modal" id="movementsModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-dashboard-detail">
+            <button class="close-modal" id="closeMovements" aria-label="Fechar modal">&times;</button>
+            <div id="movementsBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE DETALHE DAS MÉTRICAS ============ -->
+    <div class="modal" id="metricsDetailModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-dashboard-detail">
+            <button class="close-modal" id="closeMetricsDetail" aria-label="Fechar modal">&times;</button>
+            <div id="metricsDetailBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE DETALHE DO PEDIDO ============ -->
+    <div class="modal" id="orderDetailModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-dashboard-detail">
+            <button class="close-modal" id="closeOrderDetail" aria-label="Fechar modal">&times;</button>
+            <div id="orderDetailBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE CRIAR/EDITAR CUPOM ============ -->
+    <div class="modal" id="couponModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-coupon">
+            <button class="close-modal" id="closeCouponModal" aria-label="Fechar modal">&times;</button>
+            <div id="couponModalBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL DE USOS DO CUPOM ============ -->
+    <div class="modal" id="couponUsagesModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-dashboard-detail">
+            <button class="close-modal" id="closeCouponUsages" aria-label="Fechar modal">&times;</button>
+            <div id="couponUsagesBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+        <!-- MODAL DE BANNER -->
+    <div class="modal" id="bannerModal" role="dialog" aria-modal="true">
+        <div class="modal-content modal-coupon">
+            <button class="close-modal" id="closeBannerModal" aria-label="Fechar modal">&times;</button>
+            <div id="bannerModalBody">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE DETALHE DO CLIENTE -->
+<div class="modal" id="clientDetailModal" role="dialog" aria-modal="true">
+    <div class="modal-content modal-dashboard-detail">
+        <button class="close-modal" id="closeClientDetail" aria-label="Fechar modal">&times;</button>
+        <div id="clientDetailBody">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>
+        </div>
+    </div>
+</div>
+
+    <script src="/admin/admin.js"></script>
+</body>
+</html>

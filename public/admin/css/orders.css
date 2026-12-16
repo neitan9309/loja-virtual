@@ -1,0 +1,526 @@
+/* ======================================================
+   public/admin/css/orders.css
+   Estilos exclusivos da página de Pedidos
+   ====================================================== */
+
+/* ---------- MINI-CARDS DE RESUMO (KPIs) ---------- */
+.orders-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.orders-kpi-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem 1.1rem;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+    text-align: left;
+    width: 100%;
+}
+
+.orders-kpi-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(201, 169, 110, 0.12);
+}
+
+.orders-kpi-card.active {
+    border-color: var(--accent);
+    background: rgba(201, 169, 110, 0.05);
+    box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.12);
+}
+
+.orders-kpi-card:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.orders-kpi-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.orders-kpi-icon-all      { background: var(--gray-100);    color: var(--gray-700); }
+.orders-kpi-icon-warning  { background: var(--warning-bg);  color: var(--warning); }
+.orders-kpi-icon-orange   { background: var(--warning-bg);  color: #d97706; }
+.orders-kpi-icon-success  { background: var(--success-bg);  color: var(--success); }
+.orders-kpi-icon-info     { background: var(--info-bg);     color: var(--info); }
+.orders-kpi-icon-danger   { background: var(--danger-bg);   color: var(--danger); }
+
+.orders-kpi-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.orders-kpi-label {
+    font-size: 0.75rem;
+    color: var(--gray-500);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.orders-kpi-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    line-height: 1;
+}
+
+.orders-count-hint {
+    font-size: 0.85rem;
+    color: var(--gray-500);
+    font-weight: 500;
+}
+
+/* ---------- TABELA DE PEDIDOS ---------- */
+#ordersTable tbody tr {
+    cursor: pointer;
+}
+
+#ordersTable .col-center {
+    text-align: center;
+}
+
+#ordersTable .col-money {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* ---------- MODAL DE DETALHE DO PEDIDO ---------- */
+.order-detail-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding: 1rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+}
+
+.order-detail-status-bar span.label {
+    font-size: 0.85rem;
+    color: var(--gray-500);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.order-detail-status-bar .badge-status {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Itens do pedido */
+.order-detail-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.order-detail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.75rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+}
+
+.order-detail-item-image {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--gray-100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray-400);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.order-detail-item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.order-detail-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.order-detail-item-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--gray-900);
+    margin-bottom: 0.15rem;
+}
+
+.order-detail-item-qty {
+    font-size: 0.8rem;
+    color: var(--gray-500);
+}
+
+.order-detail-item-subtotal {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Ações do modal */
+.order-detail-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    margin-top: 1.25rem;
+}
+
+.order-detail-actions h4 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.25rem;
+}
+
+.order-detail-status-changer {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.order-detail-status-changer select {
+    flex: 1;
+    min-width: 160px;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    background: var(--white);
+    color: var(--gray-900);
+    cursor: pointer;
+}
+
+.order-detail-status-changer select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.15);
+}
+
+.order-detail-status-changer button {
+    padding: 0.65rem 1.25rem;
+    background: var(--accent);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.order-detail-status-changer button:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.order-detail-status-changer button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.order-detail-cancel-btn {
+    padding: 0.75rem 1rem;
+    background: transparent;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.order-detail-cancel-btn:hover:not(:disabled) {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+.order-detail-cancel-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.order-detail-address {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--gray-700);
+}
+
+.order-detail-address strong {
+    color: var(--gray-900);
+}
+
+/* ---------- RESPONSIVO ---------- */
+@media (max-width: 768px) {
+    .orders-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .orders-kpi-card {
+        padding: 0.85rem 0.9rem;
+        gap: 0.6rem;
+    }
+
+    .orders-kpi-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 0.9rem;
+    }
+
+    .orders-kpi-value {
+        font-size: 1.15rem;
+    }
+
+    .order-detail-status-changer {
+        flex-direction: column;
+    }
+
+    .order-detail-status-changer select,
+    .order-detail-status-changer button {
+        width: 100%;
+    }
+}
+
+/* ======================================================
+   MODAL DE PEDIDO — COMPACTO
+   ====================================================== */
+.modal-content.modal-order-detail {
+    max-width: 720px;
+    width: 95%;
+    max-height: 88vh;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal-order-detail .detail-header {
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.85rem;
+    gap: 0.75rem;
+}
+
+.modal-order-detail .detail-header-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
+}
+
+.modal-order-detail .detail-header-info h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.1rem;
+}
+
+.modal-order-detail .detail-header-info p {
+    font-size: 0.8rem;
+}
+
+.modal-order-detail .order-detail-status-bar {
+    padding: 0.7rem 0.85rem;
+    margin-bottom: 0.9rem;
+    gap: 0.4rem;
+}
+
+.modal-order-detail .order-detail-status-bar span.label {
+    font-size: 0.75rem;
+}
+
+.modal-order-detail .order-detail-status-bar .badge-status {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.68rem;
+}
+
+.modal-order-detail .detail-section {
+    margin-bottom: 0.9rem;
+}
+
+.modal-order-detail .detail-section h3 {
+    font-size: 0.8rem;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.35rem;
+}
+
+.modal-order-detail .order-detail-items {
+    gap: 0.5rem;
+}
+
+.modal-order-detail .order-detail-item {
+    padding: 0.55rem 0.65rem;
+    gap: 0.65rem;
+}
+
+.modal-order-detail .order-detail-item-image {
+    width: 40px;
+    height: 40px;
+    font-size: 0.95rem;
+}
+
+.modal-order-detail .order-detail-item-name {
+    font-size: 0.85rem;
+}
+
+.modal-order-detail .order-detail-item-qty {
+    font-size: 0.75rem;
+}
+
+.modal-order-detail .order-detail-item-subtotal {
+    font-size: 0.85rem;
+}
+
+.modal-order-detail .detail-grid {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 0.5rem;
+}
+
+.modal-order-detail .detail-item {
+    padding: 0.55rem 0.65rem;
+    gap: 0.15rem;
+}
+
+.modal-order-detail .detail-item-label {
+    font-size: 0.68rem;
+}
+
+.modal-order-detail .detail-item-value {
+    font-size: 0.88rem;
+}
+
+.modal-order-detail .order-detail-address {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    gap: 0.2rem;
+}
+
+.modal-order-detail .order-detail-actions {
+    padding: 0.9rem;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+}
+
+.modal-order-detail .order-detail-actions h4 {
+    font-size: 0.78rem;
+}
+
+.modal-order-detail .order-detail-status-changer {
+    gap: 0.4rem;
+}
+
+.modal-order-detail .order-detail-status-changer select {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.85rem;
+    min-width: 140px;
+}
+
+.modal-order-detail .order-detail-status-changer button {
+    padding: 0.55rem 1rem;
+    font-size: 0.8rem;
+}
+
+.modal-order-detail .order-detail-cancel-btn {
+    padding: 0.6rem 0.85rem;
+    font-size: 0.78rem;
+}
+
+/* Rolagem interna suave */
+.modal-order-detail #orderDetailBody {
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.modal-order-detail #orderDetailBody::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-order-detail #orderDetailBody::-webkit-scrollbar-thumb {
+    background: var(--gray-300);
+    border-radius: 10px;
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+    .modal-content.modal-order-detail {
+        width: 100%;
+        max-width: 100%;
+        max-height: 92vh;
+        padding: 1rem;
+        border-radius: 10px;
+    }
+
+    .modal-order-detail .detail-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .modal-order-detail .detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-order-detail .order-detail-item {
+        flex-wrap: wrap;
+    }
+
+    .modal-order-detail .order-detail-item-subtotal {
+        width: 100%;
+        text-align: right;
+        margin-top: 0.25rem;
+    }
+}
