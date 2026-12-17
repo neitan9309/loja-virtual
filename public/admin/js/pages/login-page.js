@@ -1,5 +1,5 @@
 // ======================================================
-// public/admin/login.js
+// public/admin/js/pages/login-page.js
 // Login do painel administrativo
 // ======================================================
 (function () {
